@@ -128,6 +128,8 @@ tools/legacy-check/  reruns the DHT11 checks on the first version's code
 docs/                verification report and test results
 ```
 
+## Background
+
 [![CI](https://github.com/LucaPerlini/Zephyr-RTOS-dht11-monitor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LucaPerlini/Zephyr-RTOS-dht11-monitor/actions/workflows/ci.yml)
 
 Course project for Dedicated Operating Systems (MSc in Electronic
