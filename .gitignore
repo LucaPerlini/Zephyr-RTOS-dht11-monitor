@@ -9,3 +9,5 @@ _backup_*/
 zephyr-project-description.md
 src/main.c.bak
 DoppioThread1.overlay
+claude outputs/
+Claude outputs/

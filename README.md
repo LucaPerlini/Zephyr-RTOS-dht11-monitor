@@ -130,8 +130,6 @@ docs/                verification report and test results
 
 ## Background
 
-[![CI](https://github.com/LucaPerlini/Zephyr-RTOS-dht11-monitor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LucaPerlini/Zephyr-RTOS-dht11-monitor/actions/workflows/ci.yml)
-
 Course project for Dedicated Operating Systems (MSc in Electronic
 Engineering), originally developed in a team of two: setting up Zephyr for
 the board on Linux (West, CMake, Ninja, OpenOCD, GDB) and the application.
