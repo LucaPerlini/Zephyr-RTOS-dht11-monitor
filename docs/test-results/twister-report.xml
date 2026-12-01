@@ -1,0 +1,64 @@
+<testsuites>
+	<testsuite name="native_sim/native/64" timestamp="2026-12-01T15:56:34.544359" time="1.87" tests="25" failures="0" errors="0" skipped="0">
+		<properties>
+			<property name="version" value="v4.2.0" />
+		</properties>
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_polling_overhead" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_bit_timing" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_response_delay" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_line_stuck_high" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_line_stuck_low" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.all_value_pairs" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.checksum_rule" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.regression_checksum_low_byte" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.regression_late_response_is_no_response" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_5_bit_high_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_5_bit_low_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_4_response_high_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_4_response_low_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_3_checksum" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_2_no_response" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_1_not_ready" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_0_ok" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.one_stuck_producer_stops_feeding" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.producers_alive_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.producers_alive_fresh" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_matches_rule_everywhere" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_ldr_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_humidity_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_temperature_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_off_in_normal_room" time="0.00" />
+	</testsuite>
+	<testsuite name="qemu_cortex_m0/nrf51822" timestamp="2026-12-01T15:56:34.544359" time="51.730000000000004" tests="27" failures="0" errors="0" skipped="0">
+		<properties>
+			<property name="version" value="v4.2.0" />
+		</properties>
+		<testcase classname="app.stack_sentinel.stepwise" name="app.stack_sentinel.stepwise" time="1.02" />
+		<testcase classname="app.stack_sentinel.inside_long_call" name="app.stack_sentinel.inside_long_call" time="1.01" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_polling_overhead" time="0.22" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_bit_timing" time="30.05" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_response_delay" time="2.65" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_line_stuck_high" time="2.25" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.sweep_line_stuck_low" time="2.02" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.all_value_pairs" time="10.37" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.checksum_rule" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.regression_checksum_low_byte" time="0.01" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.regression_late_response_is_no_response" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_5_bit_high_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_5_bit_low_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_4_response_high_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_4_response_low_stuck" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_3_checksum" time="0.01" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_2_no_response" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_1_not_ready" time="0.00" />
+		<testcase classname="app.dht11" name="app.dht11.dht11.code_0_ok" time="0.01" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.one_stuck_producer_stops_feeding" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.producers_alive_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.producers_alive_fresh" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_matches_rule_everywhere" time="0.04" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_ldr_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_humidity_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_temperature_boundary" time="0.00" />
+		<testcase classname="app.monitor_logic" name="app.monitor_logic.monitor_logic.alarm_off_in_normal_room" time="0.00" />
+	</testsuite>
+</testsuites>

@@ -1,0 +1,2 @@
+// native_sim 64-bit variant: same simulated hardware
+#include "native_sim.overlay"

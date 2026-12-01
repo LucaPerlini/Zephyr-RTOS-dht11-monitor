@@ -1,0 +1,10 @@
+common:
+  tags: monitor_logic
+tests:
+  app.monitor_logic:
+    platform_allow:
+      - native_sim
+      - native_sim/native/64
+      - qemu_cortex_m0
+    integration_platforms:
+      - native_sim/native/64

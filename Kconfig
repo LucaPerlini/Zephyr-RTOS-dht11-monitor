@@ -1,0 +1,27 @@
+mainmenu "Environmental monitor"
+
+menu "Fault injection (test builds only)"
+
+config APP_FAULT_HANG
+	bool "Make the DHT thread hang"
+	help
+	  After APP_FAULT_AFTER_S seconds the DHT thread blocks forever, as if
+	  it were stuck. Its heartbeat goes stale, the LED thread stops feeding
+	  the watchdog and the watchdog resets the board.
+	  Enable with: west build ... -- -DEXTRA_CONF_FILE=conf/fault_hang.conf
+
+config APP_FAULT_AFTER_S
+	int "Seconds after boot before the fault is injected"
+	default 20
+	depends on APP_FAULT_HANG
+
+endmenu
+
+# native_sim: do the watchdog reset as a process restart, so the log shows
+# the reboot. The option exists from Zephyr 4.2; on older trees this only
+# adds an unused symbol, and the simulated reset ends the run instead.
+config NATIVE_SIM_REBOOT
+	bool
+	default y if BOARD_NATIVE_SIM && REBOOT
+
+source "Kconfig.zephyr"

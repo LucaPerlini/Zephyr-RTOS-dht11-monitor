@@ -1,0 +1,64 @@
+uart connected to pseudotty: /dev/pts/0
+*** Booting Zephyr OS build v4.2.0 ***
+
+===== simulated boot 1 =====
+[   0.000] Starting DHT11 + LDR with LED (mutex + semaphore + watchdog)...
+[   0.000] LDR (raw ADC): 1500
+[   0.000] [bench] room: 23 C, 55 %RH, LDR 1500
+[   0.000] [bench] LED off
+[   0.030] DHT11 Temp: 23 C  Hum: 55%
+[   2.010] LDR (raw ADC): 1500
+[   2.070] DHT11 Temp: 23 C  Hum: 55%
+[   4.020] LDR (raw ADC): 1500
+[   4.110] DHT11 Temp: 23 C  Hum: 55%
+[   6.000] [bench] LDR covered: raw 3400
+[   6.030] LDR (raw ADC): 3400
+[   6.040] [bench] LED ON
+[   6.150] DHT11 Temp: 23 C  Hum: 55%
+[   8.040] LDR (raw ADC): 3400
+[   8.190] DHT11 Temp: 23 C  Hum: 55%
+[  10.050] LDR (raw ADC): 3400
+[  10.230] DHT11 Temp: 23 C  Hum: 55%
+[  11.000] [bench] LDR uncovered
+[  12.060] LDR (raw ADC): 1500
+[  12.060] [bench] LED off
+[  12.270] DHT11 Temp: 23 C  Hum: 55%
+[  14.000] [bench] sensor warmed in the hand: 30 C
+[  14.070] LDR (raw ADC): 1500
+[  14.310] DHT11 Temp: 30 C  Hum: 55%
+[  14.320] [bench] LED ON
+[  16.080] LDR (raw ADC): 1500
+[  16.350] DHT11 Temp: 30 C  Hum: 55%
+[  18.090] LDR (raw ADC): 1500
+[  18.390] DHT11 Temp: 30 C  Hum: 55%
+[  19.000] [bench] back to 23 C
+[  20.100] LDR (raw ADC): 1500
+[  20.430] DHT11 Temp: 23 C  Hum: 55%
+[  20.440] [bench] LED off
+[  22.000] [bench] breath on the sensor: 93 %RH
+[  22.110] LDR (raw ADC): 1500
+[  22.470] DHT11 Temp: 23 C  Hum: 93%
+[  22.480] [bench] LED ON
+[  24.120] LDR (raw ADC): 1500
+[  24.510] DHT11 Temp: 23 C  Hum: 93%
+[  26.000] [bench] back to 55 %RH
+[  26.130] LDR (raw ADC): 1500
+[  26.550] DHT11 Temp: 23 C  Hum: 55%
+[  26.560] [bench] LED off
+[  28.000] [bench] DHT11 data wire disconnected
+[  28.140] LDR (raw ADC): 1500
+[  28.590] DHT11 error (code -2)
+[  30.150] LDR (raw ADC): 1500
+[  30.630] DHT11 error (code -2)
+[  32.160] LDR (raw ADC): 1500
+[  32.670] DHT11 error (code -2)
+[  34.000] [bench] DHT11 reconnected
+[  34.170] LDR (raw ADC): 1500
+[  34.710] DHT11 Temp: 23 C  Hum: 55%
+[  36.180] LDR (raw ADC): 1500
+[  36.750] DHT11 Temp: 23 C  Hum: 55%
+[  38.190] LDR (raw ADC): 1500
+[  38.790] DHT11 Temp: 23 C  Hum: 55%
+[  40.200] LDR (raw ADC): 1500
+[  40.830] DHT11 Temp: 23 C  Hum: 55%
+[  42.000] [bench] end of scenario

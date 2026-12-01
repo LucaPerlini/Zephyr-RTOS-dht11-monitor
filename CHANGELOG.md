@@ -1,0 +1,56 @@
+# Changelog
+
+## 2026-12-01: verification and fixes
+
+Host-side tests and simulation of the first version found the problems
+below. The evidence is in [docs/verification.md](docs/verification.md).
+
+### Fixed
+
+- **DHT11 return code -2 (no response) was never returned.** The start
+  window was counted with `while (gpio_pin_get(...) == 1 && timeout--)`.
+  When the count ran out, the post-decrement still ran and wrapped
+  `timeout` to `UINT32_MAX`, so `if (!timeout) return -2;` never fired.
+  A missing sensor was reported as -4. A late response (131 µs to 330 µs
+  after the start edge, out of spec) was decoded one phase early, as a
+  bit-shifted frame that the checksum then rejected (-3). The wait now
+  uses the same bounded `wait_level()` as every other wait.
+- **Checksum rule.** The datasheet defines byte 4 as the low 8 bits of the
+  sum of bytes 0..3; the code compared the full sum. No effect with DHT11
+  value ranges, where the sum stays below 256.
+- **Build error.** `WDT_OPT_PAUSE_HALT_DEBUG` is not a Zephyr symbol; the
+  option is `WDT_OPT_PAUSE_HALTED_BY_DBG`. The watchdog version did not
+  compile. Also `void main` became `int main`, as Zephyr expects.
+- **Devicetree overlay never applied.** `DoppioThread1.overlay` is not a
+  name Zephyr picks up on its own, and it did not parse (`STM32_PIN` is not
+  defined in an overlay). The application worked because the board's own
+  devicetree already enables USART2, ADC1 on PA0 and the IWDG. Replaced by
+  `boards/nucleo_f030r8.overlay`, which Zephyr applies automatically.
+
+### Changed
+
+- DHT11 driver moved from `main.c` to `src/dht11.c` / `src/dht11.h`, with
+  named return codes (same values) and the timing limits in one place.
+  Hardware access goes through `dht11_port.h`: Zephyr GPIO on the board, a
+  simulated sensor in the tests and in native_sim.
+- Alarm rule and heartbeat check moved to `src/monitor_logic.c`, so they
+  can be unit tested.
+- Devices come from the devicetree: `led0`, `watchdog0`, and `zephyr,user`
+  (`dht11-gpios`, `io-channels` for the LDR). Pins are unchanged.
+- `watchdog_init()` falls back to a plain setup when a watchdog does not
+  support pausing under the debugger (the simulated one does not).
+- Log lines carry the uptime, threads are named (`dht`, `ldr`, `led`).
+- `CONFIG_UART_INTERRUPT_DRIVEN` moved to `boards/nucleo_f030r8.conf`;
+  `CONFIG_ADC_STM32` dropped (enabled from the devicetree).
+
+### Added
+
+- `CONFIG_STACK_SENTINEL` and a fatal error hook (`src/fatal.c`) that
+  prints the reason and the thread, then halts, so the watchdog resets.
+- Fault injection for test builds: `conf/fault_hang.conf` makes the DHT
+  thread hang, to exercise the heartbeat and watchdog path.
+- native_sim build with a simulated bench (`sim/`): the whole application
+  runs without the board, with scripted sensor values and faults.
+- Unit tests (`tests/`), simulation log checks, `scripts/run_all.sh`, CI
+  workflow, and `tools/legacy-check` to rerun the checks on the first
+  version.

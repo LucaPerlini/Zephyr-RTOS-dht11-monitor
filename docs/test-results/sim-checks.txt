@@ -1,0 +1,26 @@
+PASS  normal: one boot, no reset                            1 boot(s)
+PASS  normal: no fatal error                                
+PASS  normal: LED off at start                              
+PASS  normal: 'LDR covered' -> LED ON                       after 0.040 s
+PASS  normal: 'LDR uncovered' -> LED off                    after 1.060 s
+PASS  normal: 'warmed in the hand' -> LED ON                after 0.320 s
+PASS  normal: 'back to 23 C' -> LED off                     after 1.440 s
+PASS  normal: 'breath on the sensor' -> LED ON              after 0.480 s
+PASS  normal: 'back to 55 %RH' -> LED off                   after 0.560 s
+PASS  normal: no other LED changes                          6 changes
+PASS  normal: DHT11 errors only while disconnected          3 errors
+PASS  normal: disconnected sensor reported as -2            DHT11 error (code -2)
+PASS  normal: readings come back after reconnect            after 0.710 s
+PASS  normal: LDR thread never stalls                       longest gap 2.010 s
+PASS  normal: scenario completed                            
+PASS  watchdog: hang injected                               
+PASS  watchdog: SoC reset logged                            
+PASS  watchdog: DHT thread silent after the hang            
+PASS  watchdog: LDR thread still running until the reset    6 readings
+PASS  watchdog: reset 15-16 s after the last DHT heartbeat  last heartbeat 34.710 s, reset 50.200 s, gap 15.490 s
+PASS  watchdog: no fatal error                              
+PASS  watchdog: second boot after the reset                 2 boot(s)
+PASS  watchdog: second boot reads the sensor again          4 readings
+PASS  watchdog: second boot runs to the end                 
+
+24 of 24 checks passed

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Build the firmware, run every test and the simulated system scenarios,
+# and write the results to docs/test-results/.
+#
+# Needs ZEPHYR_BASE, west, and the Zephyr SDK (ARM toolchain and host
+# tools, for QEMU). Exits non-zero if anything fails.
+#
+#   scripts/run_all.sh                     results in docs/test-results/
+#   OUT=/tmp/results scripts/run_all.sh    results somewhere else
+
+set -euo pipefail
+
+APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="${OUT:-$APP/docs/test-results}"
+WORK="${WORK:-$APP/build-all}"
+: "${ZEPHYR_BASE:?set ZEPHYR_BASE to your zephyr directory}"
+
+mkdir -p "$OUT" "$WORK"
+status=0
+
+echo "== 1/4 Firmware build: nucleo_f030r8"
+if west build -p always -b nucleo_f030r8 -d "$WORK/nucleo" "$APP" > "$WORK/nucleo.log" 2>&1; then
+    python3 "$APP/scripts/report.py" firmware "$WORK/nucleo.log" \
+        "$WORK/nucleo/zephyr/zephyr.map" > "$OUT/firmware-nucleo_f030r8.txt"
+    grep -E "FLASH:|RAM:" "$WORK/nucleo.log"
+else
+    tail -30 "$WORK/nucleo.log"
+    status=1
+fi
+ZEPHYR_VERSION="$(sed -n 's/.*Zephyr version: \([^ ]*\).*/\1/p' "$WORK/nucleo.log" | head -1)"
+
+echo "== 2/4 Unit tests (twister): native_sim/native/64 and qemu_cortex_m0"
+rm -rf "$WORK/twister"
+python3 "$ZEPHYR_BASE/scripts/twister" -T "$APP/tests" \
+    -p native_sim/native/64 -p qemu_cortex_m0 -O "$WORK/twister" \
+    > "$WORK/twister.log" 2>&1 || status=1
+grep -E "executed test (configurations|cases)" "$WORK/twister.log" || tail -20 "$WORK/twister.log"
+cp "$WORK/twister/twister_report.xml" "$OUT/twister-report.xml"
+python3 "$APP/scripts/report.py" unitlog "$WORK/twister" native_sim_native_64 \
+    > "$OUT/unit-tests-native_sim.log"
+python3 "$APP/scripts/report.py" unitlog "$WORK/twister" qemu_cortex_m0_nrf51822 \
+    > "$OUT/unit-tests-qemu_cortex_m0.log"
+
+echo "== 3/4 System simulation: native_sim (normal run, hang -> watchdog reset)"
+west build -p always -b native_sim/native/64 -d "$WORK/sim" "$APP" \
+    > "$WORK/sim.log" 2>&1 || { tail -30 "$WORK/sim.log"; status=1; }
+west build -p always -b native_sim/native/64 -d "$WORK/sim_hang" "$APP" \
+    -- -DEXTRA_CONF_FILE="$APP/conf/fault_hang.conf" \
+    > "$WORK/sim_hang.log" 2>&1 || { tail -30 "$WORK/sim_hang.log"; status=1; }
+# --no-rt: run the simulated clock as fast as possible
+(unset ENV_MONITOR_SIM_BOOT; timeout 300 "$WORK/sim/zephyr/zephyr.exe" --no-rt) \
+    > "$OUT/sim-normal-run.log" 2>&1 || status=1
+# Exit code not used here: before Zephyr 4.2 the simulated reset ends the
+# process with an error. The log checks below decide.
+(unset ENV_MONITOR_SIM_BOOT; timeout 300 "$WORK/sim_hang/zephyr/zephyr.exe" --no-rt) \
+    > "$OUT/sim-watchdog-reset-run.log" 2>&1 || true
+python3 "$APP/scripts/check_sim_logs.py" "$OUT/sim-normal-run.log" \
+    "$OUT/sim-watchdog-reset-run.log" > "$OUT/sim-checks.txt" || status=1
+tail -1 "$OUT/sim-checks.txt"
+
+echo "== 4/4 Summary"
+python3 "$APP/scripts/report.py" summary "$WORK/twister/twister.json" \
+    "$OUT/sim-checks.txt" "$OUT/firmware-nucleo_f030r8.txt" "$ZEPHYR_VERSION" \
+    > "$OUT/summary.md"
+cat "$OUT/summary.md" | sed -n '/^| Test/,/^$/p'
+
+[ "$status" -eq 0 ] && echo "ALL PASSED" || echo "SOMETHING FAILED (see above)"
+exit "$status"

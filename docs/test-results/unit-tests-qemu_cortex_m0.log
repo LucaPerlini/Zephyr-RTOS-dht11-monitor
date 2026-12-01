@@ -1,0 +1,179 @@
+========== app.dht11 on qemu_cortex_m0_nrf51822 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+Running TESTSUITE dht11
+===================================================================
+START - test_all_value_pairs
+decoded 6161 frames (H 0..100 %, T 0..60 C), all exact
+ PASS - test_all_value_pairs in 10.372 seconds
+===================================================================
+START - test_checksum_rule
+ PASS - test_checksum_rule in 0.001 seconds
+===================================================================
+START - test_code_0_ok
+ PASS - test_code_0_ok in 0.010 seconds
+===================================================================
+START - test_code_1_not_ready
+ PASS - test_code_1_not_ready in 0.001 seconds
+===================================================================
+START - test_code_2_no_response
+ PASS - test_code_2_no_response in 0.001 seconds
+===================================================================
+START - test_code_3_checksum
+ PASS - test_code_3_checksum in 0.007 seconds
+===================================================================
+START - test_code_4_response_high_stuck
+ PASS - test_code_4_response_high_stuck in 0.001 seconds
+===================================================================
+START - test_code_4_response_low_stuck
+ PASS - test_code_4_response_low_stuck in 0.001 seconds
+===================================================================
+START - test_code_5_bit_high_stuck
+ PASS - test_code_5_bit_high_stuck in 0.001 seconds
+===================================================================
+START - test_code_5_bit_low_stuck
+ PASS - test_code_5_bit_low_stuck in 0.001 seconds
+===================================================================
+START - test_regression_checksum_low_byte
+ PASS - test_regression_checksum_low_byte in 0.005 seconds
+===================================================================
+START - test_regression_late_response_is_no_response
+ PASS - test_regression_late_response_is_no_response in 0.001 seconds
+===================================================================
+START - test_sweep_bit_timing
+decodes with: '0' high up to 45 us (datasheet 26-28), '1' high 46..245 us (datasheet 70), bit low up to 200 us (datasheet 50)
+ PASS - test_sweep_bit_timing in 30.046 seconds
+===================================================================
+START - test_sweep_line_stuck_high
+line stuck HIGH from t: 3937 fault positions, 1 us apart, 0..3936 us after the start edge
+  0 (fault after the last sample, data correct): 150
+  -2: 31
+  -4: 160
+  -5: 3596
+  hangs: 0, silent wrong data: 0
+  longest read 23961 us (bound 38330 us), most line reads 2226 (bound 16623)
+ PASS - test_sweep_line_stuck_high in 2.253 seconds
+===================================================================
+START - test_sweep_line_stuck_low
+line stuck LOW from t: 3937 fault positions, 1 us apart, 0..3936 us after the start edge
+  0 (fault after the last sample, data correct): 175
+  -3: 45
+  -4: 111
+  -5: 3606
+  hangs: 0, silent wrong data: 0
+  longest read 23866 us (bound 38330 us), most line reads 2174 (bound 16623)
+ PASS - test_sweep_line_stuck_low in 2.023 seconds
+===================================================================
+START - test_sweep_polling_overhead
+decodes with up to 12.00 us of extra time per polling iteration
+ PASS - test_sweep_polling_overhead in 0.220 seconds
+===================================================================
+START - test_sweep_response_delay
+response delay 0..400 us x 16 frames: 2096 decoded (delay <= 130 us), 4320 reported as -2 (later), 0 misdecoded
+ PASS - test_sweep_response_delay in 2.652 seconds
+===================================================================
+TESTSUITE dht11 succeeded
+
+------ TESTSUITE SUMMARY START ------
+
+SUITE PASS - 100.00% [dht11]: pass = 17, fail = 0, skip = 0, total = 17 duration = 47.596 seconds
+ - PASS - [dht11.test_all_value_pairs] duration = 10.372 seconds
+ - PASS - [dht11.test_checksum_rule] duration = 0.001 seconds
+ - PASS - [dht11.test_code_0_ok] duration = 0.010 seconds
+ - PASS - [dht11.test_code_1_not_ready] duration = 0.001 seconds
+ - PASS - [dht11.test_code_2_no_response] duration = 0.001 seconds
+ - PASS - [dht11.test_code_3_checksum] duration = 0.007 seconds
+ - PASS - [dht11.test_code_4_response_high_stuck] duration = 0.001 seconds
+ - PASS - [dht11.test_code_4_response_low_stuck] duration = 0.001 seconds
+ - PASS - [dht11.test_code_5_bit_high_stuck] duration = 0.001 seconds
+ - PASS - [dht11.test_code_5_bit_low_stuck] duration = 0.001 seconds
+ - PASS - [dht11.test_regression_checksum_low_byte] duration = 0.005 seconds
+ - PASS - [dht11.test_regression_late_response_is_no_response] duration = 0.001 seconds
+ - PASS - [dht11.test_sweep_bit_timing] duration = 30.046 seconds
+ - PASS - [dht11.test_sweep_line_stuck_high] duration = 2.253 seconds
+ - PASS - [dht11.test_sweep_line_stuck_low] duration = 2.023 seconds
+ - PASS - [dht11.test_sweep_polling_overhead] duration = 0.220 seconds
+ - PASS - [dht11.test_sweep_response_delay] duration = 2.652 seconds
+
+------ TESTSUITE SUMMARY END ------
+
+===================================================================
+RunID: 6a2bf9512c2c680e53a429bffbe242ca
+PROJECT EXECUTION SUCCESSFUL
+
+========== app.monitor_logic on qemu_cortex_m0_nrf51822 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+Running TESTSUITE monitor_logic
+===================================================================
+START - test_alarm_humidity_boundary
+ PASS - test_alarm_humidity_boundary in 0.002 seconds
+===================================================================
+START - test_alarm_ldr_boundary
+ PASS - test_alarm_ldr_boundary in 0.001 seconds
+===================================================================
+START - test_alarm_matches_rule_everywhere
+alarm rule checked on 262144 combinations
+ PASS - test_alarm_matches_rule_everywhere in 0.036 seconds
+===================================================================
+START - test_alarm_off_in_normal_room
+ PASS - test_alarm_off_in_normal_room in 0.001 seconds
+===================================================================
+START - test_alarm_temperature_boundary
+ PASS - test_alarm_temperature_boundary in 0.001 seconds
+===================================================================
+START - test_one_stuck_producer_stops_feeding
+ PASS - test_one_stuck_producer_stops_feeding in 0.001 seconds
+===================================================================
+START - test_producers_alive_boundary
+ PASS - test_producers_alive_boundary in 0.001 seconds
+===================================================================
+START - test_producers_alive_fresh
+ PASS - test_producers_alive_fresh in 0.001 seconds
+===================================================================
+TESTSUITE monitor_logic succeeded
+
+------ TESTSUITE SUMMARY START ------
+
+SUITE PASS - 100.00% [monitor_logic]: pass = 8, fail = 0, skip = 0, total = 8 duration = 0.044 seconds
+ - PASS - [monitor_logic.test_alarm_humidity_boundary] duration = 0.002 seconds
+ - PASS - [monitor_logic.test_alarm_ldr_boundary] duration = 0.001 seconds
+ - PASS - [monitor_logic.test_alarm_matches_rule_everywhere] duration = 0.036 seconds
+ - PASS - [monitor_logic.test_alarm_off_in_normal_room] duration = 0.001 seconds
+ - PASS - [monitor_logic.test_alarm_temperature_boundary] duration = 0.001 seconds
+ - PASS - [monitor_logic.test_one_stuck_producer_stops_feeding] duration = 0.001 seconds
+ - PASS - [monitor_logic.test_producers_alive_boundary] duration = 0.001 seconds
+ - PASS - [monitor_logic.test_producers_alive_fresh] duration = 0.001 seconds
+
+------ TESTSUITE SUMMARY END ------
+
+===================================================================
+RunID: 53d013d422a86f18b2a6302d3b7119b1
+PROJECT EXECUTION SUCCESSFUL
+
+========== app.stack_sentinel.inside_long_call on qemu_cortex_m0_nrf51822 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+stack sentinel test: overflowing a 1024-byte thread stack
+depth  1: 136 of 1024 bytes used
+depth  2: 216 of 1024 bytes used
+depth  3: 296 of 1024 bytes used
+depth  4: 376 of 1024 bytes used
+depth  5: 456 of 1024 bytes used
+depth  6: 536 of 1024 bytes used
+depth  7: 616 of 1024 bytes used
+depth  8: 696 of 1024 bytes used
+depth  9: 776 of 1024 bytes used
+depth 10: 856 of 1024 bytes used
+FATAL: CPU exception (reason 0) in thread ldr
+
+========== app.stack_sentinel.stepwise on qemu_cortex_m0_nrf51822 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+stack sentinel test: overflowing a 1024-byte thread stack
+depth  1: 136 of 1024 bytes used
+depth  2: 216 of 1024 bytes used
+depth  3: 296 of 1024 bytes used
+depth  4: 376 of 1024 bytes used
+depth  5: 456 of 1024 bytes used
+depth  6: 536 of 1024 bytes used
+depth  7: 616 of 1024 bytes used
+depth  8: 696 of 1024 bytes used
+FATAL: stack overflow (reason 2) in thread ldr
+

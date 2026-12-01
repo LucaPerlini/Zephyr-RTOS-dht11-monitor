@@ -1,0 +1,151 @@
+========== app.dht11 on native_sim_native_64 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+Running TESTSUITE dht11
+===================================================================
+START - test_all_value_pairs
+decoded 6161 frames (H 0..100 %, T 0..60 C), all exact
+ PASS - test_all_value_pairs in 0.000 seconds
+===================================================================
+START - test_checksum_rule
+ PASS - test_checksum_rule in 0.000 seconds
+===================================================================
+START - test_code_0_ok
+ PASS - test_code_0_ok in 0.000 seconds
+===================================================================
+START - test_code_1_not_ready
+ PASS - test_code_1_not_ready in 0.000 seconds
+===================================================================
+START - test_code_2_no_response
+ PASS - test_code_2_no_response in 0.000 seconds
+===================================================================
+START - test_code_3_checksum
+ PASS - test_code_3_checksum in 0.000 seconds
+===================================================================
+START - test_code_4_response_high_stuck
+ PASS - test_code_4_response_high_stuck in 0.000 seconds
+===================================================================
+START - test_code_4_response_low_stuck
+ PASS - test_code_4_response_low_stuck in 0.000 seconds
+===================================================================
+START - test_code_5_bit_high_stuck
+ PASS - test_code_5_bit_high_stuck in 0.000 seconds
+===================================================================
+START - test_code_5_bit_low_stuck
+ PASS - test_code_5_bit_low_stuck in 0.000 seconds
+===================================================================
+START - test_regression_checksum_low_byte
+ PASS - test_regression_checksum_low_byte in 0.000 seconds
+===================================================================
+START - test_regression_late_response_is_no_response
+ PASS - test_regression_late_response_is_no_response in 0.000 seconds
+===================================================================
+START - test_sweep_bit_timing
+decodes with: '0' high up to 45 us (datasheet 26-28), '1' high 46..245 us (datasheet 70), bit low up to 200 us (datasheet 50)
+ PASS - test_sweep_bit_timing in 0.000 seconds
+===================================================================
+START - test_sweep_line_stuck_high
+line stuck HIGH from t: 3937 fault positions, 1 us apart, 0..3936 us after the start edge
+  0 (fault after the last sample, data correct): 150
+  -2: 31
+  -4: 160
+  -5: 3596
+  hangs: 0, silent wrong data: 0
+  longest read 23961 us (bound 38330 us), most line reads 2226 (bound 16623)
+ PASS - test_sweep_line_stuck_high in 0.000 seconds
+===================================================================
+START - test_sweep_line_stuck_low
+line stuck LOW from t: 3937 fault positions, 1 us apart, 0..3936 us after the start edge
+  0 (fault after the last sample, data correct): 175
+  -3: 45
+  -4: 111
+  -5: 3606
+  hangs: 0, silent wrong data: 0
+  longest read 23866 us (bound 38330 us), most line reads 2174 (bound 16623)
+ PASS - test_sweep_line_stuck_low in 0.000 seconds
+===================================================================
+START - test_sweep_polling_overhead
+decodes with up to 12.00 us of extra time per polling iteration
+ PASS - test_sweep_polling_overhead in 0.000 seconds
+===================================================================
+START - test_sweep_response_delay
+response delay 0..400 us x 16 frames: 2096 decoded (delay <= 130 us), 4320 reported as -2 (later), 0 misdecoded
+ PASS - test_sweep_response_delay in 0.000 seconds
+===================================================================
+TESTSUITE dht11 succeeded
+
+------ TESTSUITE SUMMARY START ------
+
+SUITE PASS - 100.00% [dht11]: pass = 17, fail = 0, skip = 0, total = 17 duration = 0.000 seconds
+ - PASS - [dht11.test_all_value_pairs] duration = 0.000 seconds
+ - PASS - [dht11.test_checksum_rule] duration = 0.000 seconds
+ - PASS - [dht11.test_code_0_ok] duration = 0.000 seconds
+ - PASS - [dht11.test_code_1_not_ready] duration = 0.000 seconds
+ - PASS - [dht11.test_code_2_no_response] duration = 0.000 seconds
+ - PASS - [dht11.test_code_3_checksum] duration = 0.000 seconds
+ - PASS - [dht11.test_code_4_response_high_stuck] duration = 0.000 seconds
+ - PASS - [dht11.test_code_4_response_low_stuck] duration = 0.000 seconds
+ - PASS - [dht11.test_code_5_bit_high_stuck] duration = 0.000 seconds
+ - PASS - [dht11.test_code_5_bit_low_stuck] duration = 0.000 seconds
+ - PASS - [dht11.test_regression_checksum_low_byte] duration = 0.000 seconds
+ - PASS - [dht11.test_regression_late_response_is_no_response] duration = 0.000 seconds
+ - PASS - [dht11.test_sweep_bit_timing] duration = 0.000 seconds
+ - PASS - [dht11.test_sweep_line_stuck_high] duration = 0.000 seconds
+ - PASS - [dht11.test_sweep_line_stuck_low] duration = 0.000 seconds
+ - PASS - [dht11.test_sweep_polling_overhead] duration = 0.000 seconds
+ - PASS - [dht11.test_sweep_response_delay] duration = 0.000 seconds
+
+------ TESTSUITE SUMMARY END ------
+
+===================================================================
+RunID: fcb4ea14bec9051f196bc81a4f9f55c7
+PROJECT EXECUTION SUCCESSFUL
+
+========== app.monitor_logic on native_sim_native_64 ==========
+*** Booting Zephyr OS build v4.2.0 ***
+Running TESTSUITE monitor_logic
+===================================================================
+START - test_alarm_humidity_boundary
+ PASS - test_alarm_humidity_boundary in 0.000 seconds
+===================================================================
+START - test_alarm_ldr_boundary
+ PASS - test_alarm_ldr_boundary in 0.000 seconds
+===================================================================
+START - test_alarm_matches_rule_everywhere
+alarm rule checked on 262144 combinations
+ PASS - test_alarm_matches_rule_everywhere in 0.000 seconds
+===================================================================
+START - test_alarm_off_in_normal_room
+ PASS - test_alarm_off_in_normal_room in 0.000 seconds
+===================================================================
+START - test_alarm_temperature_boundary
+ PASS - test_alarm_temperature_boundary in 0.000 seconds
+===================================================================
+START - test_one_stuck_producer_stops_feeding
+ PASS - test_one_stuck_producer_stops_feeding in 0.000 seconds
+===================================================================
+START - test_producers_alive_boundary
+ PASS - test_producers_alive_boundary in 0.000 seconds
+===================================================================
+START - test_producers_alive_fresh
+ PASS - test_producers_alive_fresh in 0.000 seconds
+===================================================================
+TESTSUITE monitor_logic succeeded
+
+------ TESTSUITE SUMMARY START ------
+
+SUITE PASS - 100.00% [monitor_logic]: pass = 8, fail = 0, skip = 0, total = 8 duration = 0.000 seconds
+ - PASS - [monitor_logic.test_alarm_humidity_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_alarm_ldr_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_alarm_matches_rule_everywhere] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_alarm_off_in_normal_room] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_alarm_temperature_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_one_stuck_producer_stops_feeding] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_producers_alive_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_producers_alive_fresh] duration = 0.000 seconds
+
+------ TESTSUITE SUMMARY END ------
+
+===================================================================
+RunID: f826c62938550dcd12766c02640110b0
+PROJECT EXECUTION SUCCESSFUL
+

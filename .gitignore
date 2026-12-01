@@ -1,0 +1,11 @@
+# Build output
+build/
+build-*/
+twister-out*/
+
+# Local files, not part of the repository (safe to delete:
+# the backup folder has a copy of each)
+_backup_*/
+zephyr-project-description.md
+src/main.c.bak
+DoppioThread1.overlay

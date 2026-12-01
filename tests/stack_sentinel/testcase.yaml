@@ -1,0 +1,20 @@
+common:
+  tags: stack_sentinel
+  # Needs a real Cortex-M stack: on native_sim the threads run on host stacks
+  platform_allow:
+    - qemu_cortex_m0
+  integration_platforms:
+    - qemu_cortex_m0
+  harness: console
+tests:
+  app.stack_sentinel.stepwise:
+    harness_config:
+      type: one_line
+      regex:
+        - "FATAL: stack overflow \\(reason 2\\) in thread ldr"
+  app.stack_sentinel.inside_long_call:
+    extra_args: EXTRA_CFLAGS=-DOVERFLOW_INSIDE_PRINTK
+    harness_config:
+      type: one_line
+      regex:
+        - "FATAL: CPU exception \\(reason 0\\) in thread ldr"

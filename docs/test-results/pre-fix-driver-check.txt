@@ -1,0 +1,37 @@
+Pre-fix check of the DHT11 code of the first version
+====================================================
+Code under test: dht_wait_level() and dht_read_real() extracted verbatim from
+the first version's src/main.c (before the fixes listed in CHANGELOG.md).
+Simulator: sim/dht11_sim.c, the same one the current unit tests use.
+Reproduce: tools/legacy-check/run.sh <old src/main.c>
+
+One case per documented return code
+  ok   valid frame (55 %RH, 24 C)                               expected   0  got 0 (T=24 H=55)
+  ok   GPIO device not ready                                    expected  -1  got -1
+  FAIL no response: sensor never pulls the line low             expected  -2  got -4
+  ok   checksum byte corrupted                                  expected  -3  got -3
+  ok   line stuck low during the response low                   expected  -4  got -4
+  ok   line stuck high during the response high                 expected  -4  got -4
+  ok   line stuck low in the data bits (bit 17)                 expected  -5  got -5
+  ok   line stuck high on a '1' bit (bit 3)                     expected  -5  got -5
+
+Out-of-spec and protocol-definition cases
+  FAIL late response, 150 us (spec 20-40 us)                    expected  -2  got -3
+  FAIL byte sum > 255, checksum = low 8 bits                    expected   0  got -3
+
+Response delay 20..400 us, 64 random frames
+  correct: 7040, -2: 64, -3: 12800, -4: 4480
+  silent wrong data: 0, first delay giving an error: 130 us
+
+Late response (150 us) for every H 0..99, T 0..50
+  5100 frames: 5100 returned an error, 0 returned 0 (wrong data)
+
+Stuck-line fault sweep
+  line stuck LOW from t: 3937 positions, 1 us apart
+    0 (data correct): 175, -3: 45, -4: 111, -5: 3606
+    hangs: 0, silent wrong data: 0, longest read 23866.0 us
+  line stuck HIGH from t: 3937 positions, 1 us apart
+    0 (data correct): 150, -4: 191, -5: 3596
+    hangs: 0, silent wrong data: 0, longest read 23961.0 us
+
+RESULT: 7 of 8 documented return-code cases behave as documented
