@@ -1,0 +1,49 @@
+Method check on the textbook set A (C=1, T=4), B (C=2, T=6), C (C=3, T=12), rate monotonic:
+  U = 0.83, Liu & Layland bound for n = 3: 0.78 (U above it: the bound cannot decide)
+  R_A: 1  (<= D = 4)
+  R_B: 2 -> 3  (<= D = 6)
+  R_C: 3 -> 6 -> 7 -> 9 -> 10  (<= D = 12)
+  matches the expected R = 1, 3, 10
+
+Task model (equal priority, no time slicing, interrupts on top)
+  cost of one DHT11 polling iteration t_iter = 5.7 us; UART character 86.8 us
+  DHT11 frame: 5.01 ms with a sensor in spec, at most 96.15 ms for any line behaviour (16500 polling iterations)
+  thread  T or min      D  C normal  C bound  suspends
+  dht         2000    200      8.67    99.81  20.10 ms
+  ldr         2000    200      3.36     3.36   0.02 ms
+  led      publish    200      0.20     0.20   0.00 ms
+  (times in ms; led is released by each publish and at least every 1000 ms)
+
+Utilization and Liu & Layland bound (rate monotonic, n = 3)
+  U (normal) = 0.64 %   bound 78.0 %
+  U (bound) = 5.20 %   bound 78.0 %
+  Below the bound, but its assumptions (preemption, D = T, no blocking, no
+  self-suspension) do not hold here: the response-time analysis decides.
+
+Response-time analysis: R = S + C + sum(n_j C_j) + ceil(R / T_isr) C_isr
+  sensor in spec:
+    R_dht: 28.77 -> 32.54 ms   <= D = 200 ms (16 %)
+    R_ldr: 3.38 -> 12.46 ms   <= D = 200 ms (6 %)
+    R_led: 0.20 -> 12.24 ms   <= D = 200 ms (6 %)
+  any line behaviour (bound):
+    R_dht: 119.91 -> 123.68 ms   <= D = 200 ms (62 %)
+    R_ldr: 3.38 -> 103.60 ms   <= D = 200 ms (52 %)
+    R_led: 0.20 -> 103.38 ms   <= D = 200 ms (52 %)
+
+System requirements (with the bound case)
+  ok   alarm shown within 3 s of the change: <= 2351 ms (from the deadlines alone: 2600 ms)
+  ok   watchdog fed before its shortest timeout: feed interval <= 1103 ms < 8000 ms (LSI at 50 kHz)
+  ok   no false watchdog trip: heartbeat age <= 2124 ms < 6000 ms
+  ok   stuck producer leads to a reset within 25 s: <= 20437 ms (LSI at 30 kHz)
+  ok   DHT11 start signal at least 18 ms: 20 ms to 23.9 ms
+  ok   DHT11 sample inside the '1' pulse, one interrupt included: 28 us < 64.9 us < 70 us
+
+Margins
+  every deadline holds for t_iter up to 10.3 us (estimate 5.7 us, 1.8x)
+  the sample point allows t_iter up to 10.8 us with one interrupt
+
+Comparison: 20 ms time slicing (Zephyr 4.2 default)
+  R_led <= 23.6 ms instead of 103.4 ms, but a DHT11 frame
+  longer than the slice can be cut by another thread, and the read fails.
+
+RESULT: all deadlines and requirements met

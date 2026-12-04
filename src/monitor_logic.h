@@ -22,10 +22,20 @@ struct sensor_data {
 // (3 missed 2 s cycles)
 #define HEARTBEAT_STALE_MS 6000
 
+// Deadlines, in ms. Derivation and response-time analysis in
+// docs/timing-analysis.md; scripts/rta.py reads them from here.
+#define DHT_DEADLINE_MS 200   // release to reading published and heartbeat stamped
+#define LDR_DEADLINE_MS 200   // same, for the LDR
+#define LED_DEADLINE_MS 200   // reading published to LED and watchdog updated
+
 bool alarm_active(const struct sensor_data *d);
 
 // True while both producer heartbeats are recent enough to keep feeding
 // the watchdog
 bool producers_alive(int64_t dht_age_ms, int64_t ldr_age_ms);
+
+// True when a job that started at start_ms and finished at end_ms met
+// its deadline
+bool deadline_met(int64_t start_ms, int64_t end_ms, int32_t deadline_ms);
 
 #endif // MONITOR_LOGIC_H

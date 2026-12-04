@@ -50,6 +50,11 @@ flowchart LR
 - **Stack sentinel.** The Cortex-M0 has no MPU, so `CONFIG_STACK_SENTINEL`
   checks a guard word at each context switch, and a fatal error hook
   ([src/fatal.c](src/fatal.c)) prints the cause before the watchdog resets.
+- **Deadlines.** Each thread has a 200 ms deadline derived from the
+  requirements (alarm within 3 s, watchdog served in time). A
+  response-time analysis shows they hold
+  ([docs/timing-analysis.md](docs/timing-analysis.md)), and the firmware
+  checks every job against its deadline at run time.
 
 ## Verification
 
@@ -61,10 +66,11 @@ the raw logs.
 | Test | Where | Result |
 |---|---|---|
 | DHT11 driver, 17 tests | native_sim and QEMU Cortex-M0 | all pass |
-| Alarm and heartbeat logic, 8 tests | native_sim and QEMU Cortex-M0 | all pass |
+| Alarm, heartbeat and deadline logic, 10 tests | native_sim and QEMU Cortex-M0 | all pass |
 | Stack sentinel on a Cortex-M0 | QEMU Cortex-M0 | overflow caught and reported |
-| Whole application, 2 scenarios | native_sim | 24 of 24 log checks pass |
-| Firmware build | nucleo_f030r8 | flash 31 %, RAM 82 % |
+| Whole application, 3 scenarios | native_sim | 34 of 34 log checks pass |
+| Response-time analysis | `scripts/rta.py` | all deadlines met, worst R/D 62 % |
+| Firmware build | nucleo_f030r8 | flash 32 %, RAM 83 % |
 
 Highlights:
 
@@ -83,6 +89,11 @@ Highlights:
   stack is exceeded in small steps; inside a long call it overwrites the
   memory below the stack first and shows up as a CPU exception. Both end
   in the fatal hook and a watchdog reset.
+- **Deadlines, analysed and monitored.** In the worst case for any
+  behaviour of the DHT11 line, the response times are 124, 104 and 103 ms
+  against 200 ms deadlines. An injected 500 ms overrun is reported by the
+  deadline monitor, together with the job that had to wait behind it
+  ([analysis](docs/timing-analysis.md)).
 
 ## Build and run
 
@@ -102,8 +113,15 @@ build-sim/zephyr/zephyr.exe --no-rt
 west build -b native_sim/native/64 . -d build-hang -- -DEXTRA_CONF_FILE=conf/fault_hang.conf
 build-hang/zephyr/zephyr.exe --no-rt
 
+# Same, with one LDR job overrunning by 500 ms: deadline misses reported
+west build -b native_sim/native/64 . -d build-overrun -- -DEXTRA_CONF_FILE=conf/fault_overrun.conf
+build-overrun/zephyr/zephyr.exe --no-rt
+
 # Unit tests
 west twister -T tests -p native_sim/native/64 -p qemu_cortex_m0
+
+# Response-time analysis (plain Python, no Zephyr needed)
+python3 scripts/rta.py
 
 # Everything above, with the results written to docs/test-results/
 scripts/run_all.sh
@@ -120,12 +138,12 @@ src/                 application
   fatal.c            fatal error hook
   port/zephyr/       DHT11 hardware access on the board (GPIO)
 boards/              devicetree overlays and board configs (Nucleo, native_sim)
-conf/                fault-injection build configs
+conf/                fault-injection and timing-report build configs
 sim/                 DHT11 bus simulator and the native_sim bench
 tests/               unit tests (Ztest) and the stack sentinel test
 scripts/             run_all.sh, simulation log checks, report helpers
 tools/legacy-check/  reruns the DHT11 checks on the first version's code
-docs/                verification report and test results
+docs/                verification report, timing analysis, test results
 ```
 
 ## Background

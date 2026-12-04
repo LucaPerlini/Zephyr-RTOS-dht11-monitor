@@ -1,5 +1,5 @@
-// Unit tests for the alarm decision and the heartbeat check that gates
-// the watchdog feed (src/monitor_logic.c).
+// Unit tests for the alarm decision, the heartbeat check that gates the
+// watchdog feed, and the deadline check (src/monitor_logic.c).
 
 #include <zephyr/ztest.h>
 
@@ -79,6 +79,23 @@ ZTEST(monitor_logic, test_one_stuck_producer_stops_feeding)
     zassert_false(producers_alive(60000, 100));
     zassert_false(producers_alive(100, 60000));
     zassert_false(producers_alive(60000, 60000));
+}
+
+// A response time equal to the deadline still meets it
+ZTEST(monitor_logic, test_deadline_boundary)
+{
+    zassert_true(deadline_met(1000, 1000 + DHT_DEADLINE_MS, DHT_DEADLINE_MS));
+    zassert_false(deadline_met(1000, 1000 + DHT_DEADLINE_MS + 1, DHT_DEADLINE_MS));
+    zassert_true(deadline_met(1000, 1000, LED_DEADLINE_MS));
+}
+
+// Large uptimes: no overflow in the subtraction (64-bit milliseconds)
+ZTEST(monitor_logic, test_deadline_late_in_uptime)
+{
+    const int64_t start = 40LL * 24 * 3600 * 1000;   // 40 days
+
+    zassert_true(deadline_met(start, start + 150, 200));
+    zassert_false(deadline_met(start, start + 510, 200));
 }
 
 ZTEST_SUITE(monitor_logic, NULL, NULL, NULL, NULL, NULL);

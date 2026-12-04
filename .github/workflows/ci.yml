@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y cppcheck
-      - run: cppcheck --std=c11 --error-exitcode=1 --inline-suppr src/ sim / tools/legacy-check/ 
+      - run: cppcheck --std=c11 --error-exitcode=1 --inline-suppr src/ sim/ tools/legacy-check/
   driver-check:
     runs-on: ubuntu-latest
     steps:
@@ -20,3 +20,8 @@ jobs:
           tools/legacy-check/run.sh /tmp/old_main.c > result.txt 2>&1 || true
           cat result.txt
           grep -q "RESULT: 7 of 8" result.txt
+  timing-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/rta.py

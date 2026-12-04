@@ -2,17 +2,17 @@ Firmware build for nucleo_f030r8 (STM32F030R8: Cortex-M0, 64 KB flash, 8 KB RAM)
 Zephyr 4.2.0
 
 Memory region         Used Size  Region Size  %age Used
-           FLASH:       20596 B        64 KB     31.43%
-             RAM:        6736 B         8 KB     82.23%
+           FLASH:       21032 B        64 KB     32.09%
+             RAM:        6792 B         8 KB     82.91%
         IDT_LIST:          0 GB        32 KB      0.00%
 
 RAM placement (from zephyr.map), lowest address first:
-  0x20000218  __bss_start
-  0x20000750  _kernel
-  0x20000788  __bss_end
-  0x20000788  led_stack  <- an overflow of this stack runs into the end of .bss (kernel state: _kernel starts 56 bytes below)
-  0x20000b88  ldr_stack  <- an overflow of this stack runs into led_stack
-  0x20000f88  dht_stack  <- an overflow of this stack runs into ldr_stack
-  0x20001388  z_interrupt_stacks  <- an overflow of this stack runs into dht_stack
-  0x20001650  z_main_stack  <- an overflow of this stack runs into z_interrupt_stacks
+  0x20000248  __bss_start
+  0x20000780  _kernel
+  0x200007bc  __bss_end
+  0x200007c0  led_stack  <- an overflow of this stack runs into the end of .bss (kernel state: _kernel starts 64 bytes below)
+  0x20000bc0  ldr_stack  <- an overflow of this stack runs into led_stack
+  0x20000fc0  dht_stack  <- an overflow of this stack runs into ldr_stack
+  0x200013c0  z_interrupt_stacks  <- an overflow of this stack runs into dht_stack
+  0x20001688  z_main_stack  <- an overflow of this stack runs into z_interrupt_stacks
   0x20002000  __kernel_ram_end

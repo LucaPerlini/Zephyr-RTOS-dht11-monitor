@@ -10,10 +10,43 @@ config APP_FAULT_HANG
 	  the watchdog and the watchdog resets the board.
 	  Enable with: west build ... -- -DEXTRA_CONF_FILE=conf/fault_hang.conf
 
+config APP_FAULT_OVERRUN
+	bool "Make one LDR job overrun its deadline"
+	help
+	  After APP_FAULT_AFTER_S seconds one LDR job busy-waits for
+	  APP_FAULT_OVERRUN_MS before reading the ADC, so it misses its
+	  deadline. Shows that the deadline monitor reports it, and how the
+	  overrun delays the jobs queued behind it (equal-priority threads do
+	  not preempt each other).
+	  Enable with: west build ... -- -DEXTRA_CONF_FILE=conf/fault_overrun.conf
+
+config APP_FAULT_OVERRUN_MS
+	int "Length of the overrun in ms"
+	default 300
+	depends on APP_FAULT_OVERRUN
+
 config APP_FAULT_AFTER_S
 	int "Seconds after boot before the fault is injected"
 	default 20
-	depends on APP_FAULT_HANG
+	depends on APP_FAULT_HANG || APP_FAULT_OVERRUN
+
+endmenu
+
+menu "Timing"
+
+config APP_TIMING_REPORT
+	bool "Print the worst response times periodically"
+	help
+	  The LED thread prints the worst response time measured so far for
+	  each thread, and the number of deadline misses, every
+	  APP_TIMING_REPORT_PERIOD_S seconds. Meant for measurement runs on
+	  the board, to compare with docs/timing-analysis.md.
+	  Enable with: west build ... -- -DEXTRA_CONF_FILE=conf/timing_report.conf
+
+config APP_TIMING_REPORT_PERIOD_S
+	int "Report period in seconds"
+	default 60
+	depends on APP_TIMING_REPORT
 
 endmenu
 

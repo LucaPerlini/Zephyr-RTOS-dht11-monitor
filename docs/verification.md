@@ -119,10 +119,12 @@ time per iteration. The real cost on the STM32F030 was not measured.
 
 ## 4. Decision logic: unit tests
 
-8 test cases on both platforms. The alarm rule (LED on above 28 °C, above
+10 test cases on both platforms. The alarm rule (LED on above 28 °C, above
 90 %RH or above 3000 raw) is checked at each boundary and exhaustively on
 262144 combinations. The heartbeat check (stale at 6000 ms) is checked at
 its boundary, and one stale producer alone must stop the watchdog feed.
+The deadline check is tested at its boundary (a response equal to the
+deadline meets it) and with uptimes of 40 days.
 
 ## 5. Whole application in simulation
 
@@ -130,7 +132,10 @@ its boundary, and one stale producer alone must stop the watchdog feed.
 [sim-watchdog-reset-run.log](test-results/sim-watchdog-reset-run.log) are
 the console output of the application, unchanged except for the DHT11
 port, running on native_sim. `scripts/check_sim_logs.py` checks them:
-24 of 24 checks pass ([sim-checks.txt](test-results/sim-checks.txt)).
+24 of 24 checks pass for these two runs, with no deadline miss reported
+([sim-checks.txt](test-results/sim-checks.txt); the 10 further checks
+there belong to the overrun test in
+[timing-analysis.md](timing-analysis.md)).
 
 **Normal run (42 s).** The LED follows each alarm step (LDR covered,
 sensor warmed to 30 °C, breath to 93 %RH) within one 2 s sampling period
@@ -187,14 +192,17 @@ ends with the watchdog no longer fed and a reset.
 
 | Zephyr (SDK) | Flash | RAM | Unit tests | Simulation checks |
 |---|---|---|---|---|
-| 4.2.0 (0.17.2) | 20596 B of 64 KB (31.4 %) | 6736 B of 8 KB (82.2 %) | 52 of 52 | 24 of 24 |
-| 4.1.0 (0.17.0) | 20212 B of 64 KB (30.8 %) | 6552 B of 8 KB (80.0 %) | 52 of 52 | 21 of 21, 1 skipped |
+| 4.2.0 (0.17.2) | 21032 B of 64 KB (32.1 %) | 6792 B of 8 KB (82.9 %) | 56 of 56 | 34 of 34 |
+| 4.1.0 (0.17.0) | 20652 B of 64 KB (31.5 %) | 6608 B of 8 KB (80.7 %) | 56 of 56 | 31 of 31, 1 skipped |
 
 The files in `test-results/` come from the 4.2.0 run. On 4.1.0 the
 simulated reset ends the process (native_sim can restart only from 4.2), so
 the second-boot check is skipped; the reset itself and its timing are the
 same. Each Zephyr release needs the SDK it names in `zephyr/SDK_VERSION`:
 with a newer SDK, 4.1.0 does not build for ARM (picolibc lock types).
+
+Timing (deadlines, response-time analysis, run-time deadline monitor) is
+covered in [timing-analysis.md](timing-analysis.md).
 
 ## 8. Not covered
 

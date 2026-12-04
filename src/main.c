@@ -50,11 +50,12 @@ struct k_thread ldr_thread_data;
 struct k_thread led_thread_data;
 
 // === Timing and liveness parameters (kept in one place) ===
-#define DHT_PERIOD        K_SECONDS(2)   // DHT sampling period
-#define LDR_PERIOD        K_SECONDS(2)   // LDR sampling period
-#define LED_EVAL_TIMEOUT  K_MSEC(1000)   // LED thread wakes at least this often
+#define DHT_PERIOD_MS       2000         // DHT sampling period
+#define LDR_PERIOD_MS       2000         // LDR sampling period
+#define LED_EVAL_TIMEOUT_MS 1000         // LED thread wakes at least this often
 #define WDT_TIMEOUT_MS     10000         // larger than producer period plus staleness margin
-// HEARTBEAT_STALE_MS and the alarm thresholds are in monitor_logic.h
+// HEARTBEAT_STALE_MS, the deadlines and the alarm thresholds are in
+// monitor_logic.h
 
 // === Shared sensor state, grouped into one struct ===
 static struct sensor_data shared = {0};
@@ -74,9 +75,54 @@ K_MUTEX_DEFINE(data_mutex);
 // into a single wake-up.
 K_SEM_DEFINE(data_ready_sem, 0, 1);
 
+// Time of the oldest publish the LED thread has not handled yet, or -1.
+// Protected by data_mutex. Start of the LED thread's deadline.
+static int64_t pending_publish_ms = -1;
+
+// === Deadline monitoring ===
+// Every job compares its response time with its deadline and reports a
+// miss on the console. The worst response time per thread is kept as
+// well (32-bit, so the LED thread can read it without a lock).
+struct job_timing {
+    const char *name;
+    int32_t deadline_ms;
+    int32_t worst_ms;
+    uint32_t misses;
+};
+
+static struct job_timing dht_timing = { "dht", DHT_DEADLINE_MS, 0, 0 };
+static struct job_timing ldr_timing = { "ldr", LDR_DEADLINE_MS, 0, 0 };
+static struct job_timing led_timing = { "led", LED_DEADLINE_MS, 0, 0 };
+
+static void job_done(struct job_timing *jt, int64_t start_ms, int64_t end_ms)
+{
+    int32_t response = (int32_t)(end_ms - start_ms);
+
+    if (response > jt->worst_ms) {
+        jt->worst_ms = response;
+    }
+    if (!deadline_met(start_ms, end_ms, jt->deadline_ms)) {
+        jt->misses++;
+        ts_printk("DEADLINE MISS: %s took %d ms (deadline %d ms)\n",
+                  jt->name, response, jt->deadline_ms);
+    }
+}
+
+// Called with data_mutex held, right before k_sem_give()
+static void mark_published(void)
+{
+    if (pending_publish_ms < 0) {
+        pending_publish_ms = k_uptime_get();
+    }
+}
+
 // === DHT11 thread ===
 void dht_thread(void *arg1, void *arg2, void *arg3) {
     uint8_t local_temp = 0, local_hum = 0;
+    // Release time of the current job: when the thread became ready, not
+    // when it got the CPU, so the response time includes any queueing.
+    int64_t release = k_uptime_get();
+
     while (1) {
 #ifdef CONFIG_APP_FAULT_HANG
         // Test build only: the thread stops here for good, as if stuck.
@@ -92,6 +138,7 @@ void dht_thread(void *arg1, void *arg2, void *arg3) {
             k_mutex_lock(&data_mutex, K_FOREVER);
             shared.temp = local_temp;
             shared.hum = local_hum;
+            mark_published();
             k_mutex_unlock(&data_mutex);
 
             k_sem_give(&data_ready_sem);
@@ -106,13 +153,29 @@ void dht_thread(void *arg1, void *arg2, void *arg3) {
         last_dht_ms = k_uptime_get();
         k_mutex_unlock(&data_mutex);
 
-        k_sleep(DHT_PERIOD);
+        job_done(&dht_timing, release, k_uptime_get());
+        release = k_uptime_get() + DHT_PERIOD_MS;   // the sleep ends then
+        k_msleep(DHT_PERIOD_MS);
     }
 }
 
 // === LDR thread ===
 void ldr_thread(void *arg1, void *arg2, void *arg3) {
+    int64_t release = k_uptime_get();
+#ifdef CONFIG_APP_FAULT_OVERRUN
+    bool overrun_done = false;
+#endif
+
     while (1) {
+#ifdef CONFIG_APP_FAULT_OVERRUN
+        // Test build only: one job runs far past its deadline.
+        if (!overrun_done && k_uptime_get() >= CONFIG_APP_FAULT_AFTER_S * 1000LL) {
+            overrun_done = true;
+            ts_printk("FAULT INJECTION: LDR job overruns by %d ms\n",
+                      CONFIG_APP_FAULT_OVERRUN_MS);
+            k_busy_wait(CONFIG_APP_FAULT_OVERRUN_MS * 1000U);
+        }
+#endif
         int ret = adc_read_dt(&ldr_adc, &sequence);
         if (ret == 0) {
             uint16_t local_ldr = adc_sample;
@@ -120,6 +183,7 @@ void ldr_thread(void *arg1, void *arg2, void *arg3) {
 
             k_mutex_lock(&data_mutex, K_FOREVER);
             shared.ldr = local_ldr;
+            mark_published();
             k_mutex_unlock(&data_mutex);
 
             k_sem_give(&data_ready_sem);
@@ -131,22 +195,30 @@ void ldr_thread(void *arg1, void *arg2, void *arg3) {
         last_ldr_ms = k_uptime_get();
         k_mutex_unlock(&data_mutex);
 
-        k_sleep(LDR_PERIOD);
+        job_done(&ldr_timing, release, k_uptime_get());
+        release = k_uptime_get() + LDR_PERIOD_MS;
+        k_msleep(LDR_PERIOD_MS);
     }
 }
 
 // === LED thread: event-driven, and it feeds the watchdog ===
 void led_thread(void *arg1, void *arg2, void *arg3) {
+#ifdef CONFIG_APP_TIMING_REPORT
+    int64_t next_report_ms = CONFIG_APP_TIMING_REPORT_PERIOD_S * 1000LL;
+#endif
+
     while (1) {
         // Wake on new data, but time out so the LED and the watchdog
         // logic still run if a producer stalls.
-        k_sem_take(&data_ready_sem, LED_EVAL_TIMEOUT);
+        k_sem_take(&data_ready_sem, K_MSEC(LED_EVAL_TIMEOUT_MS));
 
         struct sensor_data snapshot;
-        int64_t now, dht_age, ldr_age;
+        int64_t now, dht_age, ldr_age, published;
 
         k_mutex_lock(&data_mutex, K_FOREVER);
         snapshot = shared;
+        published = pending_publish_ms;
+        pending_publish_ms = -1;
         now = k_uptime_get();
         dht_age = now - last_dht_ms;
         ldr_age = now - last_ldr_ms;
@@ -161,6 +233,20 @@ void led_thread(void *arg1, void *arg2, void *arg3) {
         if (wdt_channel_id >= 0 && producers_alive(dht_age, ldr_age)) {
             wdt_feed(wdt_dev, wdt_channel_id);
         }
+
+        // Deadline from the oldest unhandled publish to here
+        if (published >= 0) {
+            job_done(&led_timing, published, k_uptime_get());
+        }
+
+#ifdef CONFIG_APP_TIMING_REPORT
+        if (now >= next_report_ms) {
+            next_report_ms = now + CONFIG_APP_TIMING_REPORT_PERIOD_S * 1000LL;
+            ts_printk("timing: worst response dht %d ms, ldr %d ms, led %d ms; misses %u\n",
+                      dht_timing.worst_ms, ldr_timing.worst_ms, led_timing.worst_ms,
+                      dht_timing.misses + ldr_timing.misses + led_timing.misses);
+        }
+#endif
     }
 }
 

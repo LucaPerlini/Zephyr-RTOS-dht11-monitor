@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-04: deadlines and timing analysis
+
+### Added
+
+- Deadlines for the three threads (200 ms each, in `src/monitor_logic.h`),
+  derived from the requirements in
+  [docs/timing-analysis.md](docs/timing-analysis.md), with a response-time
+  analysis (`scripts/rta.py`, constants read from the source).
+- Run-time deadline monitor: every job is measured from its release, and
+  a miss is reported on the console. `conf/timing_report.conf` prints the
+  worst response times every 60 s, for measurement runs on the board.
+- Fault injection `conf/fault_overrun.conf`: one LDR job overruns by
+  500 ms, to show the monitor reporting it.
+
+### Changed
+
+- `CONFIG_TIMESLICE_SIZE=0` set explicitly. Zephyr 4.2 changed the default
+  from 0 to 20 ms, which made equal-priority threads time-slice and let
+  another thread interrupt the DHT11 bit-timing loop.
+- Sleep periods in milliseconds (`DHT_PERIOD_MS`, `LDR_PERIOD_MS`,
+  `LED_EVAL_TIMEOUT_MS`), so the analysis can read them.
+
 ## 2026-12-01: verification and fixes
 
 Host-side tests and simulation of the first version found the problems

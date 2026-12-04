@@ -97,7 +97,7 @@ SUITE PASS - 100.00% [dht11]: pass = 17, fail = 0, skip = 0, total = 17 duration
 ------ TESTSUITE SUMMARY END ------
 
 ===================================================================
-RunID: fcb4ea14bec9051f196bc81a4f9f55c7
+RunID: 0bf2149e503a137b0011c230e78556cb
 PROJECT EXECUTION SUCCESSFUL
 
 ========== app.monitor_logic on native_sim_native_64 ==========
@@ -120,6 +120,12 @@ START - test_alarm_off_in_normal_room
 START - test_alarm_temperature_boundary
  PASS - test_alarm_temperature_boundary in 0.000 seconds
 ===================================================================
+START - test_deadline_boundary
+ PASS - test_deadline_boundary in 0.000 seconds
+===================================================================
+START - test_deadline_late_in_uptime
+ PASS - test_deadline_late_in_uptime in 0.000 seconds
+===================================================================
 START - test_one_stuck_producer_stops_feeding
  PASS - test_one_stuck_producer_stops_feeding in 0.000 seconds
 ===================================================================
@@ -133,12 +139,14 @@ TESTSUITE monitor_logic succeeded
 
 ------ TESTSUITE SUMMARY START ------
 
-SUITE PASS - 100.00% [monitor_logic]: pass = 8, fail = 0, skip = 0, total = 8 duration = 0.000 seconds
+SUITE PASS - 100.00% [monitor_logic]: pass = 10, fail = 0, skip = 0, total = 10 duration = 0.000 seconds
  - PASS - [monitor_logic.test_alarm_humidity_boundary] duration = 0.000 seconds
  - PASS - [monitor_logic.test_alarm_ldr_boundary] duration = 0.000 seconds
  - PASS - [monitor_logic.test_alarm_matches_rule_everywhere] duration = 0.000 seconds
  - PASS - [monitor_logic.test_alarm_off_in_normal_room] duration = 0.000 seconds
  - PASS - [monitor_logic.test_alarm_temperature_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_deadline_boundary] duration = 0.000 seconds
+ - PASS - [monitor_logic.test_deadline_late_in_uptime] duration = 0.000 seconds
  - PASS - [monitor_logic.test_one_stuck_producer_stops_feeding] duration = 0.000 seconds
  - PASS - [monitor_logic.test_producers_alive_boundary] duration = 0.000 seconds
  - PASS - [monitor_logic.test_producers_alive_fresh] duration = 0.000 seconds
@@ -146,6 +154,6 @@ SUITE PASS - 100.00% [monitor_logic]: pass = 8, fail = 0, skip = 0, total = 8 du
 ------ TESTSUITE SUMMARY END ------
 
 ===================================================================
-RunID: f826c62938550dcd12766c02640110b0
+RunID: a0b05eea60dd39faa15f0fdae11cec97
 PROJECT EXECUTION SUCCESSFUL
 
