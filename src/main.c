@@ -1,3 +1,12 @@
+// Environmental monitor: threads, shared state and watchdog.
+//
+//   dht thread   every 2 s: read the DHT11, publish temperature and humidity
+//   ldr thread   every 2 s: read the ADC, publish the light level
+//   led thread   on new data, or after 1 s: set the alarm LED, feed the watchdog
+//
+// The two producers write "shared" under data_mutex and give data_ready_sem.
+// main() sets up the hardware, starts the three threads and returns.
+
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/gpio.h>
@@ -35,6 +44,13 @@ static struct adc_sequence sequence = {
 // bounded waits in the DHT11 driver don't already handle.
 static const struct device *const wdt_dev = DEVICE_DT_GET(DT_ALIAS(watchdog0));
 static int wdt_channel_id = -1;
+
+#ifdef CONFIG_IWDG_STM32
+// Otherwise the driver starts the IWDG at boot with its own 100 ms timeout
+// and watchdog_init() below cannot change it (boards/nucleo_f030r8.conf).
+BUILD_ASSERT(IS_ENABLED(CONFIG_WDT_DISABLE_AT_BOOT),
+             "the IWDG must be started by the application, not at boot");
+#endif
 
 // === Thread stacks and priority ===
 // A stack overflow on any of these is caught by CONFIG_STACK_SENTINEL
@@ -272,9 +288,10 @@ static void watchdog_init(void)
         return;
     }
 
-    // Pause the watchdog when the core is halted in the debugger, so a
-    // breakpoint during development doesn't cause a reset. Not every
-    // watchdog supports this, so fall back to a plain setup.
+    // Ask for the watchdog to pause while the core is halted in the
+    // debugger. Not every watchdog supports this, so fall back to a plain
+    // setup. On the STM32F0 the Zephyr 4.2.0 driver accepts the option but
+    // does not freeze the IWDG: a stop longer than 10 s still resets.
     int err = wdt_setup(wdt_dev, WDT_OPT_PAUSE_HALTED_BY_DBG);
     if (err == -ENOTSUP) {
         err = wdt_setup(wdt_dev, 0);
