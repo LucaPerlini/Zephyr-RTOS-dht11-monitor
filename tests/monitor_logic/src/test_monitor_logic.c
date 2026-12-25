@@ -37,7 +37,7 @@ ZTEST(monitor_logic, test_alarm_ldr_boundary)
     zassert_true(alarm(23, 55, 4095));   // 12-bit full scale
 }
 
-// Exhaustive over temperature and humidity at three light levels:
+// Exhaustive over temperature and humidity at four light levels:
 // the result must equal the rule written out by hand
 ZTEST(monitor_logic, test_alarm_matches_rule_everywhere)
 {

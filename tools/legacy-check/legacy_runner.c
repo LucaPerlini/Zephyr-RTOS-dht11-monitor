@@ -102,6 +102,9 @@ int main(void)
     struct dht11_sim_cfg base, c;
     dht11_sim_default_cfg(&base, 55, 24);
 
+    printf("DHT11 code of the first version, extracted verbatim from its src/main.c,\n"
+           "run on the simulator the unit tests use (sim/dht11_sim.c).\n"
+           "The FAIL lines are the bugs of that version (see CHANGELOG.md).\n\n");
     printf("One case per documented return code\n");
     expect("valid frame (55 %RH, 24 C)", &base, 0, 24, 55);
     c = base; c.device_ready = false;

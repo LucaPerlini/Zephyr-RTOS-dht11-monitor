@@ -1,9 +1,6 @@
-Pre-fix check of the DHT11 code of the first version
-====================================================
-Code under test: dht_wait_level() and dht_read_real() extracted verbatim from
-the first version's src/main.c (before the fixes listed in CHANGELOG.md).
-Simulator: sim/dht11_sim.c, the same one the current unit tests use.
-Reproduce: tools/legacy-check/run.sh <old src/main.c>
+DHT11 code of the first version, extracted verbatim from its src/main.c,
+run on the simulator the unit tests use (sim/dht11_sim.c).
+The FAIL lines are the bugs of that version (see CHANGELOG.md).
 
 One case per documented return code
   ok   valid frame (55 %RH, 24 C)                               expected   0  got 0 (T=24 H=55)

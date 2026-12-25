@@ -14,7 +14,7 @@ and the logs they produce: see [Verification](#verification).
 | Item | Detail |
 |---|---|
 | Board | STM32 Nucleo-F030R8 (STM32F030R8T6, Cortex-M0 up to 48 MHz) |
-| Temperature / humidity | DHT11, single-wire, on PA1 |
+| Temperature / humidity | DHT11, single-wire, on PA1 (needs a pull-up; most modules have one) |
 | Light | LDR in a voltage divider, ADC1 channel 0 on PA0 |
 | Alarm output | on-board LED LD2, PA5 |
 | Console | USART2 at 115200 baud (ST-LINK virtual COM port) |
@@ -80,7 +80,12 @@ Highlights:
   ([CHANGELOG](CHANGELOG.md)).
 - **7874 stuck-line faults**, one per microsecond of the frame, low and
   high: no hang, no wrong value ever returned as valid, longest read
-  23.96 ms against a computed bound of 38.33 ms.
+  23.96 ms against a bound of 38.33 ms, both in simulated time (on the
+  board the bound is about 116 ms, see the timing analysis).
+- **A watchdog bug the simulation could not show**, found by reading the
+  driver: Zephyr started the STM32 watchdog at boot with a 100 ms timeout,
+  so the board would have reset in a loop
+  ([details](docs/verification.md#2-problems-found-in-the-first-version)).
 - **Hang to watchdog reset, end to end.** With the DHT thread hung on
   purpose, the LED thread stops feeding and the watchdog resets the system
   15.49 s after the last heartbeat (expected: 15 s to 16 s); the next boot
@@ -90,7 +95,7 @@ Highlights:
   memory below the stack first and shows up as a CPU exception. Both end
   in the fatal hook and a watchdog reset.
 - **Deadlines, analysed and monitored.** In the worst case for any
-  behaviour of the DHT11 line, the response times are 124, 104 and 103 ms
+  behaviour of the DHT11 line, the response times are 124, 104 and 104 ms
   against 200 ms deadlines. An injected 500 ms overrun is reported by the
   deadline monitor, together with the job that had to wait behind it
   ([analysis](docs/timing-analysis.md)).
@@ -124,9 +129,8 @@ west twister -T tests -p native_sim/native/64 -p qemu_cortex_m0
 python3 scripts/rta.py
 
 # Everything above, with the results written to docs/test-results/
-scripts/run_all.sh
+bash scripts/run_all.sh
 ```
-
 
 ## Repository layout
 
@@ -134,17 +138,28 @@ scripts/run_all.sh
 src/                 application
   main.c             threads, shared state, watchdog
   dht11.c, dht11.h   DHT11 driver (bounded waits, return codes)
-  monitor_logic.c/h  alarm rule and heartbeat check
+  monitor_logic.c/h  alarm rule, heartbeat and deadline checks
   fatal.c            fatal error hook
   port/zephyr/       DHT11 hardware access on the board (GPIO)
 boards/              devicetree overlays and board configs (Nucleo, native_sim)
 conf/                fault-injection and timing-report build configs
 sim/                 DHT11 bus simulator and the native_sim bench
 tests/               unit tests (Ztest) and the stack sentinel test
-scripts/             run_all.sh, simulation log checks, report helpers
+scripts/             run_all.sh, simulation log checks, report helpers, rta.py
 tools/legacy-check/  reruns the DHT11 checks on the first version's code
 docs/                verification report, timing analysis, test results
+.github/workflows/   CI: static analysis, first-version check, rta.py
 ```
+
+### Reading order
+
+1. `src/main.c`: start from `main()` at the end, then the three threads.
+2. `src/monitor_logic.h` and `.c`: the decisions, a few lines each.
+3. `src/dht11.h`, then `src/dht11.c`: the sensor protocol and the bounded
+   waits. `src/port/zephyr/dht11_port.h` connects it to the GPIO.
+4. `prj.conf` and `boards/nucleo_f030r8.*`: configuration and pins.
+5. `docs/timing-analysis.md`, with `scripts/rta.py` next to it.
+6. `docs/verification.md`, then `sim/` and `tests/`.
 
 ## Background
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Check the DHT11 code of the first version against the bus simulator.
-# Usage: tools/legacy-check/run.sh path/to/old/src/main.c
+# Usage: bash tools/legacy-check/run.sh path/to/old/src/main.c
 # For example, with the original version committed first:
 #   git show <first-commit>:src/main.c > /tmp/old_main.c
-#   tools/legacy-check/run.sh /tmp/old_main.c
+#   bash tools/legacy-check/run.sh /tmp/old_main.c
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SIM="$HERE/../../sim"

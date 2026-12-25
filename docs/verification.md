@@ -2,7 +2,8 @@
 
 What was tested, how, what it found, and what it does not cover. Every
 number here comes from the files in [test-results/](test-results/), which
-`scripts/run_all.sh` regenerates.
+`scripts/run_all.sh` regenerates, except the Zephyr 4.1.0 row in section 7
+(a separate run).
 
 The board is no longer available, so nothing here is a hardware
 measurement: the evidence comes from simulation and emulation, and section
@@ -39,6 +40,7 @@ watchdog that restarts the simulated SoC on expiry.
 | 2 | Checksum compared the full byte sum | Valid frames with sum > 255 rejected; never happens with DHT11 ranges | same file, and `test_regression_checksum_low_byte` |
 | 3 | `WDT_OPT_PAUSE_HALT_DEBUG` does not exist | The watchdog version did not compile | build with Zephyr 4.1.0 and 4.2.0 |
 | 4 | Overlay never applied, and did not parse | None in practice: the board devicetree already had what was needed | build log |
+| 5 | Watchdog started at boot by Zephyr's driver, with a 100 ms timeout | The board would reset about every 100 ms | driver source and disassembly, see below |
 
 **1. Return code -2.** The start window was counted in the loop condition:
 
@@ -62,6 +64,26 @@ behave as documented. The fix uses the bounded `wait_level()` that every
 other wait already used; `test_code_2_no_response` and
 `test_regression_late_response_is_no_response` cover it.
 
+**5. Watchdog started at boot.** Found by reading the driver, on
+2026-12-25; it was present in every version with a watchdog. Unless
+`CONFIG_WDT_DISABLE_AT_BOOT` is set, `wdt_iwdg_stm32.c` starts the IWDG
+during the boot with `CONFIG_IWDG_STM32_INITIAL_TIMEOUT` (100 ms). The
+chain that follows:
+
+1. the driver already holds a timeout, so `wdt_install_timeout()` in
+   `watchdog_init()` returns `-ENOMEM`;
+2. the application prints a warning, leaves `wdt_channel_id` negative and
+   never feeds;
+3. the IWDG cannot be stopped once started, so it resets the board about
+   100 ms after the boot, again and again.
+
+No test here could show it: the simulation uses another watchdog driver,
+and QEMU has no STM32 watchdog. The fix is one line in
+`boards/nucleo_f030r8.conf`, and a `BUILD_ASSERT` in `src/main.c` stops
+the build if the option is ever lost. It is checked on the driver source of
+Zephyr 4.1.0 and 4.2.0 and on the disassembly of the firmware, not on a
+board.
+
 ## 3. DHT11 driver: unit tests
 
 17 test cases, passing on both platforms
@@ -75,7 +97,7 @@ and 2.
 |---|---|---|
 | 0 | OK | valid frame, values checked |
 | -1 | GPIO not ready | device not ready |
-| -2 | no response | sensor absent; response 150 µs late |
+| -2 | no response | sensor absent; response 150 µs after the start edge |
 | -3 | checksum mismatch | checksum byte corrupted |
 | -4 | response edge timeout | line stuck low in the 80 µs low; stuck high in the 80 µs high |
 | -5 | bit edge timeout | line stuck low in bit 17; stuck high in a '1' bit |
@@ -98,9 +120,12 @@ corrupted and the checksum caught it.
 
 **Bounded read time.** Every wait is capped, so one read is bounded by
 20 ms (start signal) + 30 µs + 100 µs + 2 × 200 µs + 40 × (2 × 200 µs +
-45 µs) = 38.33 ms at 1 µs per polling iteration. Counted in iterations,
-which does not depend on the MCU speed: at most 16623 line reads. The
-longest read in the fault sweeps took 23.96 ms and 2226 reads.
+45 µs) = 38.33 ms at 1 µs per polling iteration, which is the simulator's
+virtual time. Counted in iterations, which does not depend on the MCU
+speed: at most 16623 line reads. The longest read in the fault sweeps took
+23.96 ms and 2226 reads. On the board an iteration takes about 5.7 µs, so
+the bound there is longer: 20 ms plus 96 ms
+([timing-analysis.md](timing-analysis.md), section 4).
 
 **Response delay.** The host listens from 30 µs to 130 µs after the start
 edge. A response at 0 µs to 130 µs decodes; a later one is reported as -2.
@@ -115,7 +140,8 @@ up to 45 µs (datasheet 26 µs to 28 µs), a '1' high pulse from 46 µs to
 **Polling overhead.** On the MCU each polling iteration costs more than the
 1 µs busy wait (GPIO read and call overhead), which delays edge detection
 and the sample point. Decoding stays correct with up to 12 µs of extra
-time per iteration. The real cost on the STM32F030 was not measured.
+time per iteration. The cost on the STM32F030 is estimated at 5.7 µs in
+total, not measured.
 
 ## 4. Decision logic: unit tests
 
@@ -179,21 +205,22 @@ overflow after it happened; without an MPU nothing stops the write.
 
 On the real firmware the layout is the same kind
 ([firmware-nucleo_f030r8.txt](test-results/firmware-nucleo_f030r8.txt)):
-`led_stack` sits directly on top of `.bss`, with the kernel state 56 bytes
+`led_stack` sits directly on top of `.bss`, with the kernel state 64 bytes
 below; `ldr_stack` overflows into the top of `led_stack`, where the LED
 thread keeps its saved context; `dht_stack` into `ldr_stack`.
 
 What this means for the design: stack sizing with margin is the real
 protection. The sentinel and the fatal hook make an overflow visible in
-the common case, and every path (sentinel, CPU exception, silent hang)
-ends with the watchdog no longer fed and a reset.
+the common case, and a sentinel report, a CPU exception or a hang all end
+with the watchdog no longer fed and a reset. An overflow that corrupts data
+without a crash, before the next sentinel check, is not covered.
 
 ## 7. Firmware build
 
 | Zephyr (SDK) | Flash | RAM | Unit tests | Simulation checks |
 |---|---|---|---|---|
-| 4.2.0 (0.17.2) | 21032 B of 64 KB (32.1 %) | 6792 B of 8 KB (82.9 %) | 56 of 56 | 34 of 34 |
-| 4.1.0 (0.17.0) | 20652 B of 64 KB (31.5 %) | 6608 B of 8 KB (80.7 %) | 56 of 56 | 31 of 31, 1 skipped |
+| 4.2.0 (0.17.2) | 20996 B of 64 KB (32.0 %) | 6792 B of 8 KB (82.9 %) | 56 of 56 | 34 of 34 |
+| 4.1.0 (0.17.0) | 20616 B of 64 KB (31.5 %) | 6608 B of 8 KB (80.7 %) | 56 of 56 | 31 of 31, 1 skipped |
 
 The files in `test-results/` come from the 4.2.0 run. On 4.1.0 the
 simulated reset ends the process (native_sim can restart only from 4.2), so
@@ -209,13 +236,24 @@ covered in [timing-analysis.md](timing-analysis.md).
 - Real timing on the STM32F030: cost of a polling iteration, interrupt
   latency during a read, LSI accuracy of the IWDG (the 10 s timeout varies
   with the LSI frequency).
+- The STM32 watchdog (IWDG) and its Zephyr driver: checked by reading the
+  code only (section 2, problem 5). The first thing to check on a board is
+  that it runs for more than 10 s without a reset.
 - Electrical behaviour. The host drives the line high for 30 µs at the end
   of the start signal while the sensor may already pull it low (it answers
   20 µs to 40 µs after the edge). Releasing the line instead (input, with
   the pull-up) would avoid the overlap; not changed, because it cannot be
   verified without the board.
+- A disconnected sensor on the board. The firmware does not enable the
+  internal pull-up. If the only pull-up is on the DHT11 module, unplugging
+  the module leaves PA1 floating, and the error may be other than -2.
 - The STM32 ADC and the LDR divider: in simulation the LDR value is set
-  directly.
+  directly. The overlay uses the shortest sampling time
+  (`ADC_ACQ_TIME_DEFAULT`, 1.5 ADC cycles), which suits a low-impedance
+  source; a divider of several kΩ may need a longer one to read correctly.
+- Old values after a sensor failure. While the DHT11 reads fail, the alarm
+  rule keeps using the last good temperature and humidity; the only sign is
+  the error line on the console.
 - Peak stack use per thread on the board. With the hardware, build with
   `CONFIG_INIT_STACKS=y` and `CONFIG_THREAD_ANALYZER=y` to measure it.
 
@@ -223,7 +261,10 @@ covered in [timing-analysis.md](timing-analysis.md).
 
 ```sh
 export ZEPHYR_BASE=~/zephyrproject/zephyr
-scripts/run_all.sh                             # everything, writes docs/test-results/
+bash scripts/run_all.sh                        # everything, writes docs/test-results/
 west twister -T tests -p native_sim/native/64  # unit tests only
-git show <first-commit>:src/main.c > /tmp/old.c && tools/legacy-check/run.sh /tmp/old.c
+
+# The first version's DHT11 code under the same simulator
+git show $(git rev-list --max-parents=0 HEAD):src/main.c > /tmp/first_main.c
+bash tools/legacy-check/run.sh /tmp/first_main.c
 ```

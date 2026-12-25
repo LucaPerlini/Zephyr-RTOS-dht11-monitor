@@ -39,7 +39,8 @@ ADC_US = 50               # ADC driver and conversion
 ADC_SUSPEND_MS = 0.02     # the LDR job blocks until the end-of-conversion interrupt
 C_LED_MS = 0.2            # whole LED job: snapshot, LED, watchdog, deadline check
 C_ISR_US = 10             # one timer or ADC interrupt, with timeout handling
-ISR_PER_2S = 8            # at most 8 interrupts in any 2 s (all timeouts + ADC)
+ISR_PER_JOB = 8           # at most 8 interrupts while a job is pending: every timeout
+                          # of the application, the ADC, one SysTick reload (each 349 ms)
 TICK_MS = 0.1             # CONFIG_SYS_CLOCK_TICKS_PER_SEC=10000: sleeps end up to 1 tick late
 
 # DHT11 datasheet timing, us
@@ -58,10 +59,10 @@ REQ_ALARM_MS = 3000        # out-of-range value shown on the LED within 3 s
 REQ_RESET_MS = 25000       # a stuck producer thread leads to a reset within 25 s
 REQ_START_LOW_MIN_MS = 18  # DHT11 start signal at least 18 ms
 
-# Longest console line of each job: 11-character timestamp, message, \r\n
-TS, CRLF = 11, 2
+# Longest console line of each job: timestamp, message, \r\n. The timestamp
+# is 11 characters at first and grows with the uptime (32-bit milliseconds).
+TS, CRLF = len("[4294967.295] "), 2
 LINE_DHT = TS + len("DHT11 Temp: 255 C  Hum: 255%") + CRLF
-LINE_DHT_ERR = TS + len("DHT11 error (code -5)") + CRLF
 LINE_LDR = TS + max(len("LDR (raw ADC): 4095"), len("ADC read error (err -22)")) + CRLF
 
 
@@ -144,13 +145,12 @@ def jobs_ahead(task, other, r):
 
 
 def response_time(task, peers):
-    t_isr = 2000 / ISR_PER_2S
+    isr = ISR_PER_JOB * C_ISR_US / 1000
     r = task.s + task.c
     seq = [r]
     for _ in range(100):
         b = sum(jobs_ahead(task, p, r) * p.c for p in peers)
-        i = math.ceil(r / t_isr) * C_ISR_US / 1000
-        rn = task.s + task.c + b + i
+        rn = task.s + task.c + b + isr
         if abs(rn - r) < 1e-9:
             break
         r = rn
@@ -185,7 +185,8 @@ def build(t_iter, worst):
                     h["DHT11_START_LOW_MS"] + TICK_MS, 1),
         "ldr": Task("ldr", c_ldr, m["LDR_PERIOD_MS"], g["LDR_DEADLINE_MS"],
                     ADC_SUSPEND_MS, 1),
-        "led": Task("led", C_LED_MS, m["LED_EVAL_TIMEOUT_MS"] / 2, g["LED_DEADLINE_MS"],
+        # T is only used for the utilization: at most 4 releases every 2 s
+        "led": Task("led", C_LED_MS, m["DHT_PERIOD_MS"] / 4, g["LED_DEADLINE_MS"],
                     0, 0, sporadic=True),
     }
     info = dict(polls=polls, frame_us=frame_us, sample_us=sample_us, h=h, m=m, g=g)
@@ -260,7 +261,7 @@ def main():
     print("  Below the bound, but its assumptions (preemption, D = T, no blocking, no")
     print("  self-suspension) do not hold here: the response-time analysis decides.\n")
 
-    print("Response-time analysis: R = S + C + sum(n_j C_j) + ceil(R / T_isr) C_isr")
+    print("Response-time analysis: R = S + C + sum(n_j C_j) + n_isr C_isr")
     for label, ts in (("sensor in spec", normal), ("any line behaviour (bound)", worst)):
         print(f"  {label}:")
         res = analyse(ts)
@@ -283,11 +284,12 @@ def main():
     wdt_max = m["WDT_TIMEOUT_MS"] * LSI_NOM / LSI_MIN
     feed = m["LED_EVAL_TIMEOUT_MS"] + rw["led"]
     age = m["DHT_PERIOD_MS"] + r_prod
-    reset = g["HEARTBEAT_STALE_MS"] + feed + wdt_max
+    # The last feed comes before the heartbeat is stale, the reset wdt_max later
+    reset = g["HEARTBEAT_STALE_MS"] + wdt_max
     start_low_max = worst["dht"].s + worst["ldr"].c + 2 * worst["led"].c
     sample = args.t_iter + winfo["sample_us"] + C_ISR_US
     checks = [
-        ("alarm shown within 3 s of the change",
+        ("alarm shown within 3 s of the change, if the reads succeed",
          alarm <= REQ_ALARM_MS, f"<= {alarm:.0f} ms (from the deadlines alone: {alarm_d} ms)"),
         ("watchdog fed before its shortest timeout",
          feed < wdt_min, f"feed interval <= {feed:.0f} ms < {wdt_min:.0f} ms (LSI at 50 kHz)"),
@@ -295,7 +297,8 @@ def main():
          age < g["HEARTBEAT_STALE_MS"],
          f"heartbeat age <= {age:.0f} ms < {g['HEARTBEAT_STALE_MS']} ms"),
         ("stuck producer leads to a reset within 25 s",
-         reset <= REQ_RESET_MS, f"<= {reset:.0f} ms (LSI at 30 kHz)"),
+         reset <= REQ_RESET_MS,
+         f"<= {reset:.0f} ms after the last heartbeat (LSI at 30 kHz)"),
         ("DHT11 start signal at least 18 ms",
          h["DHT11_START_LOW_MS"] >= REQ_START_LOW_MIN_MS,
          f"{h['DHT11_START_LOW_MS']} ms to {start_low_max:.1f} ms"),

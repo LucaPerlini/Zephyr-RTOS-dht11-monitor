@@ -5,9 +5,11 @@
 #include "dht11.h"
 #include "dht11_port.h"
 
-// Busy-wait until the line reaches `level`, for at most `max_us`
-// microseconds. Returns the microseconds actually waited, or -1 on
-// timeout. Used for every wait on the line.
+// Busy-wait until the line reaches `level`, for at most `max_us` polling
+// steps of 1 us. Returns the number of steps waited, or -1 on timeout.
+// Used for every wait on the line. The GPIO read and the calls add to each
+// step, so on the board a step lasts about 5.7 us (estimate, see
+// docs/timing-analysis.md, section 4).
 static int wait_level(int level, uint32_t max_us)
 {
     uint32_t waited = 0;

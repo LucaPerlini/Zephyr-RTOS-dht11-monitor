@@ -1,12 +1,16 @@
 name: CI
-on: [push]
+on: [push, pull_request]
 jobs:
+  # Static analysis of the application, the simulator and the check tools
   static-analysis:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y cppcheck
       - run: cppcheck --std=c11 --error-exitcode=1 --inline-suppr src/ sim/ tools/legacy-check/
+
+  # The first version (first commit) must still show its known bug:
+  # 7 of the 8 return codes correct, -2 never returned
   driver-check:
     runs-on: ubuntu-latest
     steps:
@@ -14,12 +18,13 @@ jobs:
         with:
           fetch-depth: 0
       - run: |
-          OLD=$(git rev-list --max-parents=0 HEAD)
-          git show "$OLD:src/main.c" > /tmp/old_main.c
-          chmod +x tools/legacy-check/run.sh
-          tools/legacy-check/run.sh /tmp/old_main.c > result.txt 2>&1 || true
+          FIRST=$(git rev-list --max-parents=0 HEAD)
+          git show "$FIRST:src/main.c" > /tmp/first_main.c
+          bash tools/legacy-check/run.sh /tmp/first_main.c > result.txt 2>&1 || true
           cat result.txt
           grep -q "RESULT: 7 of 8" result.txt
+
+  # Fails if a change of the timing constants breaks a deadline
   timing-analysis:
     runs-on: ubuntu-latest
     steps:

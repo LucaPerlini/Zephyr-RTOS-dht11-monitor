@@ -20,7 +20,9 @@ enum dht11_status {
 };
 
 // Protocol timing. Every wait on the line is capped by one of the
-// *_TIMEOUT_US values, which is what bounds the read time.
+// *_TIMEOUT_US values, which is what bounds the read time. They count
+// polling steps of 1 us plus overhead, so the real limits are longer
+// (see wait_level() in dht11.c).
 #define DHT11_START_LOW_MS      20   // host start signal: line held low
 #define DHT11_START_HIGH_US     30   // host drives high before releasing
 #define DHT11_START_TIMEOUT_US 100   // sensor must pull the line low within this

@@ -39,10 +39,10 @@ from them.
 
 | Requirement | Why | Derived constraint |
 |---|---|---|
-| R1. An out-of-range value is shown on the LED within 3 s | slow environmental changes, 2 s sampling | T + 2 D_producer + D_led ≤ 3 s |
+| R1. An out-of-range value is shown on the LED within 3 s (reads succeeding) | slow environmental changes, 2 s sampling | T + 2 D_producer + D_led ≤ 3 s |
 | R2. The watchdog is fed before its shortest timeout | no reset in normal operation | feed interval < 8 s (the 10 s timeout is 8 s if the LSI runs at 50 kHz) |
 | R3. No false watchdog trip, sensors faulty or not | the heartbeat must stay fresh | heartbeat age < 6 s |
-| R4. A stuck producer thread leads to a reset within 25 s | fault reaction | 6 s + feed interval + 13.3 s (LSI 30 kHz) ≤ 25 s |
+| R4. A stuck producer thread leads to a reset within 25 s | fault reaction | 6 s + 13.3 s (10 s timeout with the LSI at 30 kHz) ≤ 25 s |
 | R5. DHT11 protocol | datasheet | start signal ≥ 18 ms; sample inside the '1' pulse |
 
 R1 in detail: a change that happens just after a sample waits for the next
@@ -50,7 +50,9 @@ one. With relative sleeps, the next release is 2 s after the end of the
 current job, so the next publish comes at most T + 2R after the change,
 and the LED follows within D_led. With D_producer = D_led = 200 ms:
 2 s + 0.4 s + 0.2 s = 2.6 s ≤ 3 s. So if every job meets its deadline, R1
-holds; with the computed response times the bound is 2.35 s.
+holds; with the computed response times the bound is 2.35 s. This assumes
+that the read succeeds. A failed read publishes nothing, so each one adds
+another period (about 2.1 s) before the LED can follow.
 
 **Deadlines** (`src/monitor_logic.h`):
 
@@ -68,8 +70,8 @@ response-time analysis for sporadic tasks uses that minimum, so T = 2 s.
 
 | Thread | T | D | C, sensor in spec | C, bound | Self-suspension |
 |---|---|---|---|---|---|
-| dht | 2000 ms | 200 ms | 8.67 ms | 99.81 ms | 20.1 ms start signal |
-| ldr | 2000 ms | 200 ms | 3.36 ms | 3.36 ms | ADC conversion, 0.02 ms |
+| dht | 2000 ms | 200 ms | 8.93 ms | 100.07 ms | 20.1 ms start signal |
+| ldr | 2000 ms | 200 ms | 3.62 ms | 3.62 ms | ADC conversion, 0.02 ms |
 | led | on publish, ≥ 1 per s | 200 ms | 0.20 ms | 0.20 ms | none |
 
 "Bound" is the worst case for any behaviour of the DHT11 line, including a
@@ -85,8 +87,12 @@ UART speed. Each term:
 
 **Console output** dominates. `printk` writes to the UART by polling, so
 the CPU waits for every character: 10 bits at 115200 baud = 86.8 µs, and
-each `\n` is sent as `\r\n`. The longest lines are 41 characters for the
-DHT thread (3.56 ms) and 37 for the LDR thread (3.21 ms).
+each `\n` is sent as `\r\n`. The timestamp grows with the uptime, up to 14
+characters. The longest lines are then 44 characters for the DHT thread
+(3.82 ms) and 40 for the LDR thread (3.47 ms). Not included: the
+`DEADLINE MISS` line, printed only after a deadline is already missed, and
+the periodic report of `conf/timing_report.conf` (up to about 9 ms in the
+LED thread, measurement builds only).
 
 **DHT11 frame, sensor in spec.** The read busy-waits for the whole
 waveform: 30 µs host high, response within 40 µs, 80 + 80 µs, 40 bits of
@@ -113,8 +119,9 @@ of about 49 µs: 96.15 ms.
 **Smaller terms.** LDR ADC read 0.05 ms; per-job overhead (mutex,
 semaphore, uptime reads, deadline check, context switch) 0.1 ms; whole LED
 job 0.2 ms. Interrupts: the kernel is tickless, so the timer interrupt
-fires only when a timeout expires; with the ADC interrupt that is at most
-8 interrupts in any 2 s, about 10 µs each.
+fires only when a timeout expires or when the 24-bit SysTick has to be
+reloaded, every 349 ms at 48 MHz. With the ADC interrupt that is at most 8
+interrupts while one job is pending, about 10 µs each.
 
 ## 5. Utilization and the Liu & Layland bound
 
@@ -122,13 +129,12 @@ U = Σ C/T, counting the LED thread at up to 4 releases per 2 s:
 
 | Case | U | Liu & Layland, n = 3 |
 |---|---|---|
-| sensor in spec | 0.64 % | 78.0 % |
-| bound | 5.20 % | 78.0 % |
+| sensor in spec | 0.67 % | 78.0 % |
+| bound | 5.22 % | 78.0 % |
 
 U is far below the bound, but the bound assumes preemptive rate-monotonic
 scheduling with D = T, no blocking and no self-suspension, and none of
-that holds here. As in the textbook case, the exact test is the
-response-time analysis.
+that holds here. The response-time analysis decides instead.
 
 ## 6. Response-time analysis
 
@@ -137,49 +143,49 @@ are ahead of it in the ready queue instead of being preempted by
 higher-priority work. At most one job of each thread is ever pending (2 s
 periods; the LED semaphore has a maximum count of 1), so:
 
-    R_i = S_i + C_i + Σ_j n_ij · C_j + ⌈R_i / T_isr⌉ · C_isr
+    R_i = S_i + C_i + Σ_j n_ij · C_j + n_isr · C_isr
 
 - S_i: time the job spends suspended (DHT11 start signal, ADC conversion)
 - n_ij: jobs of thread j that can run before job i finishes. One can be
   ahead at the release and one more after each self-suspension, so
   n = 1 + (number of suspensions). For the producers, a second job cannot
   appear within 2 s, so n = 1 for them.
-- the last term is the interrupts, the only real preemption
+- the last term is the interrupts, the only real preemption:
+  8 × 10 µs = 0.08 ms
 
 Iterate until R stops changing; the deadline is met if R ≤ D.
 
 **Worked example (whiteboard):** the LED thread in the bound case. It
 never suspends, so each producer can be ahead of it once:
-R = 0.20 → 0.20 + 99.81 + 3.36 + 0.01 = 103.38 ms → unchanged.
-103.38 ms ≤ 200 ms.
+R = 0.20 → 0.20 + 100.07 + 3.62 + 0.08 = 103.97 ms → unchanged.
+103.97 ms ≤ 200 ms.
 
 | Thread | Sensor in spec | Bound | D | Bound / D |
 |---|---|---|---|---|
-| dht | 32.54 ms | 123.68 ms | 200 ms | 62 % |
-| ldr | 12.46 ms | 103.60 ms | 200 ms | 52 % |
-| led | 12.24 ms | 103.38 ms | 200 ms | 52 % |
+| dht | 33.13 ms | 124.27 ms | 200 ms | 62 % |
+| ldr | 13.05 ms | 104.19 ms | 200 ms | 52 % |
+| led | 12.83 ms | 103.97 ms | 200 ms | 52 % |
 
-`R_dht` in the bound case: 20.10 (start signal) + 99.81 + 3.36 (ldr) +
-2 × 0.20 (led, before and after the suspension) + 0.01 = 123.68 ms.
+`R_dht` in the bound case: 20.10 (start signal) + 100.07 + 3.62 (ldr) +
+2 × 0.20 (led, before and after the suspension) + 0.08 = 124.27 ms.
 
 All three deadlines are met even when the DHT11 line behaves in the worst
-possible way, with at least 38 % margin.
+possible way, with at least 37 % margin.
 
 ## 7. System requirements
 
 | Requirement | Result |
 |---|---|
-| R1 alarm within 3 s | ≤ 2351 ms (2600 ms from the deadlines alone) |
-| R2 watchdog fed in time | feed interval ≤ 1103 ms (1 s timeout + R_led), shortest IWDG timeout 8000 ms |
+| R1 alarm within 3 s | ≤ 2353 ms (2600 ms from the deadlines alone) |
+| R2 watchdog fed in time | feed interval ≤ 1104 ms (1 s timeout + R_led), shortest IWDG timeout 8000 ms |
 | R3 no false trip | heartbeat age ≤ 2124 ms (2 s + R), stale at 6000 ms |
-| R4 reset after a hang | ≤ 20.4 s (6 s + 1.1 s + 13.3 s); 15.49 s measured in simulation at nominal LSI |
-| R5 start signal | 20 ms to 23.9 ms (sleep, then up to one LDR and two LED jobs ahead), ≥ 18 ms |
+| R4 reset after a hang | ≤ 19.3 s after the last heartbeat (6 s + 13.3 s); 15.49 s in simulation, with an exact 10 s timeout |
+| R5 start signal | 20 ms to 24.1 ms (sleep, then up to one LDR and two LED jobs ahead), ≥ 18 ms |
 | R5 sample point | edge detection ≤ 5.7 µs + 45 µs + 3 µs + 1.2 µs + one 10 µs interrupt = 64.9 µs, inside 28 µs to 70 µs |
 
 On the sample point: two interrupts landing in the same bit would push the
-sample past 70 µs and read a '1' as a '0'. The read then fails on the
-checksum or on a bit timeout and is repeated 2 s later; the unit tests
-show that no disturbed frame is ever returned as valid.
+sample past 70 µs and read a '1' as a '0'. A single wrong bit always fails
+the checksum, and the read is repeated 2 s later.
 
 ## 8. Margins
 
@@ -199,8 +205,8 @@ The firmware measures every job against its deadline (`job_done()` in
 `src/main.c`). The release time is when the thread became ready, not when
 it got the CPU, so waiting in the ready queue is counted. A miss prints
 `DEADLINE MISS: <thread> took <n> ms (deadline 200 ms)`; the worst
-response time per thread is kept. The build grew by 436 B of flash and
-56 B of RAM.
+response time per thread is kept. The monitor costs 436 B of flash and
+56 B of RAM (Zephyr 4.2.0).
 
 In simulation, the normal and watchdog runs report no miss. The overrun
 test (`conf/fault_overrun.conf`) makes one LDR job busy-wait 500 ms
@@ -225,8 +231,8 @@ every 60 s, to compare with section 6.
 
 | Option | Worst R_led | DHT11 bit timing |
 |---|---|---|
-| current: equal priority, no slicing | 103.4 ms | no thread can interrupt it |
-| 20 ms time slicing (Zephyr 4.2 default) | 23.6 ms | a frame longer than 20 ms (only a faulty line) can be cut, the read fails |
+| current: equal priority, no slicing | 104.0 ms | no thread can interrupt it |
+| 20 ms time slicing (Zephyr 4.2 default) | 23.8 ms | a frame longer than 20 ms (only a faulty line) can be cut, the read fails |
 | LED thread at higher priority, scheduler locked during the frame | 96.4 ms (0.2 ms + the 96.15 ms frame) | protected by the lock; the frame becomes the blocking term |
 | Zephyr's own DHT driver: interrupts locked for the whole read | as current | exact, but interrupts are off for about 23 ms |
 
