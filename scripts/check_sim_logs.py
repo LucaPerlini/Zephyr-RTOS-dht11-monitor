@@ -8,7 +8,7 @@ Normal run (sim-normal-run.log):
     other threads keep running and nothing resets
   - readings come back after the sensor is reconnected
 
-Both runs: no deadline miss reported by the firmware's deadline monitor.
+Normal and watchdog runs: no deadline miss reported by the firmware's deadline monitor.
 
 Watchdog run (sim-watchdog-reset-run.log):
   - after the injected hang the DHT thread prints nothing more, while the
@@ -72,6 +72,8 @@ def led_events(events):
 def check_normal(path):
     boots = parse(path)
     check("normal: one boot, no reset", len(boots) == 1, f"{len(boots)} boot(s)")
+    if not boots:
+        return
     ev = boots[0]
     check("normal: no fatal error", not any("FATAL" in m for _, m in ev))
 
@@ -139,7 +141,7 @@ def check_watchdog(path):
     check("watchdog: LDR thread still running until the reset", len(ldr_after) >= 5,
           f"{len(ldr_after)} readings")
 
-    last_hb = max(t for t, m in ev if m.startswith("DHT11") and t < fault[0])
+    last_hb = max((t for t, m in ev if m.startswith("DHT11") and t < fault[0]), default=0.0)
     gap = reset[0] - last_hb
     check("watchdog: reset 15-16 s after the last DHT heartbeat",
           15.0 - SLACK_S <= gap <= 16.0 + SLACK_S,

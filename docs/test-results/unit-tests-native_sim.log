@@ -97,7 +97,7 @@ SUITE PASS - 100.00% [dht11]: pass = 17, fail = 0, skip = 0, total = 17 duration
 ------ TESTSUITE SUMMARY END ------
 
 ===================================================================
-RunID: 0bf2149e503a137b0011c230e78556cb
+RunID: 5ec8f74f5865df0900bd3fbc9bd068f7
 PROJECT EXECUTION SUCCESSFUL
 
 ========== app.monitor_logic on native_sim_native_64 ==========
@@ -154,6 +154,6 @@ SUITE PASS - 100.00% [monitor_logic]: pass = 10, fail = 0, skip = 0, total = 10 
 ------ TESTSUITE SUMMARY END ------
 
 ===================================================================
-RunID: a0b05eea60dd39faa15f0fdae11cec97
+RunID: 164e30e851fafd21a68bed1a5dbb5093
 PROJECT EXECUTION SUCCESSFUL
 

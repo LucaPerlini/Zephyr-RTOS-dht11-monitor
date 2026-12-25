@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-25: full review
+
+### Fixed
+
+- **The watchdog would have reset the board in a loop.** Zephyr's IWDG
+  driver starts the watchdog at boot with a 100 ms timeout and then rejects
+  the application's 10 s one, so nothing fed it. Fixed with
+  `CONFIG_WDT_DISABLE_AT_BOOT=y` for the Nucleo, and a build-time check in
+  `src/main.c`. Found by reading the driver; details in
+  [docs/verification.md](docs/verification.md), section 2.
+- Response-time analysis: the console timestamp grows with the uptime (up
+  to 3 more characters per line), and the SysTick reload interrupt was not
+  counted. The bounds grow by about 0.6 ms; every deadline still holds. The
+  bound for the reset after a hang also added a feed interval, although the
+  last feed comes before the heartbeat is stale: it is 19.3 s, not 20.4 s.
+- The stack placement report left out the idle stack, and named the wrong
+  neighbour for the main stack.
+- `check_sim_logs.py` stopped with an exception on an empty log.
+- Commands in the docs use `bash scripts/run_all.sh`: the scripts are not
+  marked executable in the repository.
+
+### Changed
+
+- `run_all.sh` also regenerates `pre-fix-driver-check.txt`, from the first
+  commit. CI also runs on pull requests.
+- `CONFIG_UART_INTERRUPT_DRIVEN` removed: the console only uses polled
+  output.
+- Comments and docs: timeouts described as polling steps, limits that were
+  missing (alarm on old values after a sensor failure, floating data pin,
+  ADC sampling time), and a reading order in the README.
+
 ## 2026-12-04: deadlines and timing analysis
 
 ### Added

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Helpers for scripts/run_all.sh.
 
-  report.py firmware BUILD_LOG ZEPHYR_MAP     memory use and stack placement
+  report.py firmware BUILD_LOG ZEPHYR_ELF     memory use and stack placement
   report.py unitlog TWISTER_DIR PLATFORM      console logs of one platform
   report.py summary TWISTER_JSON SIM_CHECKS FIRMWARE_TXT ZEPHYR_VERSION [TIMING_TXT]
 """
@@ -12,12 +12,14 @@ import os
 import re
 import sys
 
+from elftools.elf.elffile import ELFFile   # installed with the Zephyr requirements
+
 STACKS = ["dht_stack", "ldr_stack", "led_stack", "z_interrupt_stacks",
           "z_main_stack", "z_idle_stacks"]
 MARKERS = ["_kernel", "__bss_start", "__bss_end", "__kernel_ram_end"]
 
 
-def firmware(build_log, map_file):
+def firmware(build_log, elf_file):
     log = open(build_log, encoding="utf-8", errors="replace").read()
     version = re.search(r"Zephyr version: (\S+)", log)
     print("Firmware build for nucleo_f030r8 (STM32F030R8: Cortex-M0, 64 KB flash, 8 KB RAM)")
@@ -31,11 +33,11 @@ def firmware(build_log, map_file):
                 print(line)
 
     syms = {}
-    for line in open(map_file, encoding="utf-8", errors="replace"):
-        m = re.match(r"\s+0x([0-9a-f]+)\s+(\S+)(\s*=.*)?\s*$", line)
-        if m and m.group(2) in STACKS + MARKERS:
-            syms.setdefault(m.group(2), int(m.group(1), 16))
-    print("\nRAM placement (from zephyr.map), lowest address first:")
+    with open(elf_file, "rb") as f:
+        for sym in ELFFile(f).get_section_by_name(".symtab").iter_symbols():
+            if sym.name in STACKS + MARKERS:
+                syms[sym.name] = sym["st_value"]
+    print("\nRAM placement (from zephyr.elf), lowest address first:")
     order = sorted(syms.items(), key=lambda kv: kv[1])
     for i, (name, addr) in enumerate(order):
         note = ""
